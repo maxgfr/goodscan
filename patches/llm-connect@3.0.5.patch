@@ -1,0 +1,43 @@
+diff --git a/build/sealed-store.js b/build/sealed-store.js
+index 95285fa690d0c7f9c2a9c345567a4a1f399bd2d8..53f309e4da3d79a6c1ea8e707acf6e11142dca0a 100644
+--- a/build/sealed-store.js
++++ b/build/sealed-store.js
+@@ -265,10 +265,16 @@ export function sealedStore({ dbName }) {
+         await withStore("readwrite", (s) => {
+             const existing = s.get(name);
+             existing.onsuccess = () => {
+-                if (foreignVersion(existing.result) !== null)
+-                    foreign = existing.result;
+-                else
+-                    s.put(record, name);
++                try {
++                    if (foreignVersion(existing.result) !== null)
++                        foreign = existing.result;
++                    else
++                        s.put(record, name);
++                }
++                catch {
++                    // Abort so a synchronous quota failure rejects the awaiting transaction.
++                    s.transaction.abort();
++                }
+             };
+             return existing;
+         });
+@@ -295,9 +301,14 @@ export function sealedStore({ dbName }) {
+                         await withStore("readwrite", (s) => {
+                             const current = s.get(name);
+                             current.onsuccess = () => {
+-                                const previous = legacyRecord(current.result);
+-                                if (previous && sameLegacy(previous, legacy))
+-                                    s.put(upgraded, name);
++                                try {
++                                    const previous = legacyRecord(current.result);
++                                    if (previous && sameLegacy(previous, legacy))
++                                        s.put(upgraded, name);
++                                }
++                                catch {
++                                    s.transaction.abort();
++                                }
+                             };
+                             return current;
+                         });
