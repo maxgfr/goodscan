@@ -1,7 +1,7 @@
 /**
  * Bring-your-own-model settings, from llm-connect: the catalog built live from
  * llm-models (models.json as the offline fallback), the key encrypted at rest
- * under a non-extractable WebCrypto key, a free connection test.
+ * with PQBox under a device key in IndexedDB, a free connection test.
  *
  * A deployment can also point at its own OpenAI-compatible proxy (holding the
  * key server-side) with VITE_LLM_ENDPOINT and VITE_LLM_MODEL at build time:

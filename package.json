@@ -32,7 +32,7 @@
     "ai": "7.0.152",
     "barcode-detector": "3.2.3",
     "idb": "8.0.4",
-    "llm-connect": "2.7.0",
+    "llm-connect": "3.0.5",
     "llm-models": "1.14.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -53,5 +53,8 @@
     "vite": "8.3.5",
     "vite-plugin-pwa": "2.0.0",
     "workbox-window": "7.4.1"
+  },
+  "patchedDependencies": {
+    "llm-connect@3.0.5": "patches/llm-connect@3.0.5.patch"
   }
 }
