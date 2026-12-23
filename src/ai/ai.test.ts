@@ -214,6 +214,21 @@ describe("AI", () => {
     expect(p.nutriments.salt).toBe(0.3);
   });
 
+  test("the additives read on the label join the database's, and count", () => {
+    const raw = { code: "1", product_name: "X", additives_tags: ["en:e330"] };
+    const read = { ...label, additives: ["e330", "E 171"] };
+    const p = productFromLabel(read, "1", normalize(raw, "off", "en"));
+    expect(p.additives).toEqual(["en:e330", "en:e171"]);
+    const s = scoreProduct(p);
+    expect(s.reasons).toContainEqual({
+      key: "additiveEu",
+      additive: "en:e171",
+      delta: -25,
+      cap: 25,
+    });
+    expect(s.value).toBeLessThanOrEqual(25);
+  });
+
   test("the allergens read on the label are never dropped", () => {
     const raw = { code: "1", product_name: "X", allergens_tags: ["en:milk", "en:nuts"] };
     const p = productFromLabel(label, "1", normalize(raw, "off", "en"));

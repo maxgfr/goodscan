@@ -251,6 +251,15 @@ export function productFromLabel(label: LabelAnswer, code: string, base?: Produc
   }
   if (n.energyKcal !== undefined) n.energyKj = n.energyKcal * 4.184;
   const tag = (s: string) => `en:${s.toLowerCase().replace(/\s+/g, "-")}`;
+  // "E 171" and "e-171" are e171: under another name an additive would cost nothing.
+  const additives = label.additives.map((a) =>
+    tag(
+      a
+        .trim()
+        .replace(/^en:/i, "")
+        .replace(/^e[\s-]*(?=\d)/i, "e"),
+    ),
+  );
   const product: Product = base
     ? { ...base, nutriments: { ...n, ...base.nutriments } }
     : {
@@ -260,7 +269,7 @@ export function productFromLabel(label: LabelAnswer, code: string, base?: Produc
         countries: [],
         categories: [],
         labels: label.organic ? ["en:organic"] : [],
-        additives: [...new Set(label.additives.map((a) => tag(a.replace(/^en:/, ""))))],
+        additives: [...new Set(additives)],
         allergens: label.allergens.map(tag),
         traces: [],
         analysis: [],
@@ -279,10 +288,9 @@ export function productFromLabel(label: LabelAnswer, code: string, base?: Produc
       product.nova = label.nova;
   } else {
     if (!base.ingredients && label.ingredients) product.ingredients = label.ingredients;
-    if (!base.additives.length && label.additives.length)
-      product.additives = label.additives.map((a) => tag(a.replace(/^en:/, "")));
     if (!base.nova && label.nova) product.nova = label.nova as 1 | 2 | 3 | 4;
-    // Never fewer allergens than the label says.
+    // Never fewer additives or allergens than the label says.
+    product.additives = [...new Set([...base.additives, ...additives])];
     product.allergens = [...new Set([...base.allergens, ...label.allergens.map(tag)])];
   }
   product.sweeteners = product.additives.some((a) => SWEETENERS.has(a));
