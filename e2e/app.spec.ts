@@ -1205,6 +1205,44 @@ test("a listed allergen shows, and rules the product out, when its attribute say
   await expect(page.getByTestId("match").locator("..")).toContainText("Gluten");
 });
 
+test("allergens kept by an older version, run together in one tag, are listed one by one", async ({
+  page,
+}) => {
+  await offline(page, []);
+  await serveProduct(page, "2000000000046", {
+    product_name: "Praline",
+    ingredients_text: "sugar",
+    traces_tags: ["en:gluten"],
+  });
+  await lookUp(page, "2000000000046");
+  await expect(page.getByTestId("allergens")).toContainText("May contain: gluten");
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open("goodscan");
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const tx = req.result.transaction("products", "readwrite");
+          const products = tx.objectStore("products");
+          const get = products.get("en:2000000000046");
+          get.onsuccess = () => {
+            const kept = get.result;
+            // As Open Food Facts answers for 4008400402222, and as it was stored.
+            kept.product.traces = ["en:\x1fen:\x1fen:milk\x1f  \x1fen:nuts\x1f"];
+            products.put(kept);
+          };
+          tx.onerror = () => reject(tx.error);
+          tx.oncomplete = () => {
+            req.result.close();
+            resolve();
+          };
+        };
+      }),
+  );
+  await page.reload();
+  await expect(page.getByTestId("allergens")).toContainText(/May contain: milk, nuts$/);
+});
+
 test("a mistyped barcode is told from a product nobody has added", async ({ page }) => {
   await offline(page, []);
   await lookUp(page, "4008400402223");

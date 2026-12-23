@@ -3,6 +3,7 @@
  * so a second scan costs no request and works offline) and the scan history.
  */
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
+import { allergenTags } from "./off";
 import type { Product } from "./product";
 
 export const PRODUCT_TTL_MS = 7 * 24 * 3600_000;
@@ -72,7 +73,15 @@ export async function cachedProduct(
   if (!stale && Date.now() - hit.fetchedAt > PRODUCT_TTL_MS) return undefined;
   // Unknown products are checked again after an hour: someone may have added them.
   if (!stale && hit.product === null && Date.now() - hit.fetchedAt > 3600_000) return undefined;
-  return hit.product;
+  const { product } = hit;
+  // Kept before allergens run together in one tag were told apart: read the same way as a new answer.
+  return (
+    product && {
+      ...product,
+      allergens: allergenTags(product.allergens),
+      traces: allergenTags(product.traces),
+    }
+  );
 }
 
 export async function cacheProduct(code: string, lang: string, product: Product | null) {
