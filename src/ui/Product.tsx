@@ -49,15 +49,19 @@ export function ProductPage({ code, db }: { code: string; db?: Source }) {
   const onSaved = useCallback(() => void refreshHistory(), [refreshHistory]);
   const { state, retry } = useProduct(code, lang, onSaved, db);
   const [fromLabel, setFromLabel] = useState<P | null>(null);
+  const [unsaved, setUnsaved] = useState(false);
 
   // Read from a photo or found on the web: kept, so coming back costs no new photo or search.
   const applyLabel = (p: P) => {
     setFromLabel(p);
-    void cacheProduct(code, lang, p).catch(() => undefined);
+    void cacheProduct(code, lang, p).then(
+      () => setUnsaved(false),
+      () => setUnsaved(true),
+    );
     void remember(code, p).then(onSaved);
   };
 
-  if (fromLabel) return <ProductView product={fromLabel} onLabel={applyLabel} />;
+  if (fromLabel) return <ProductView product={fromLabel} unsaved={unsaved} onLabel={applyLabel} />;
 
   switch (state.status) {
     case "loading":
@@ -211,10 +215,13 @@ function BackLink() {
 export function ProductView({
   product,
   offline = false,
+  unsaved = false,
   onLabel,
 }: {
   product: P;
   offline?: boolean;
+  /** Read by the model, and refused by this browser's storage: on this page only. */
+  unsaved?: boolean;
   onLabel: (p: P) => void;
 }) {
   const { t, region, preferences } = useApp();
@@ -240,6 +247,7 @@ export function ProductView({
     <div className="grid gap-4">
       <BackLink />
       {offline ? <Notice tone="warn">{t("lookupOffline")}</Notice> : null}
+      {unsaved ? <Notice tone="error">{t("labelUnsaved")}</Notice> : null}
 
       <section className="card">
         <div className="flex gap-4">

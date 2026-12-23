@@ -939,6 +939,23 @@ test("a label read from a photo is kept: opening it again costs no new photo", a
   await expect(page.getByTestId("product-name")).toHaveText("Granola maison");
 });
 
+test("a label reading the full storage refuses is said to be on this page only", async ({
+  page,
+}) => {
+  await offline(page, []);
+  await connectModel(page);
+  await lookUp(page, "1234567890128");
+  await expect(page.getByRole("heading", { name: "Not in Open Food Facts yet" })).toBeVisible();
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.put = () => {
+      throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    };
+  });
+  await page.getByLabel("Read the label from a photo").setInputFiles(PNG);
+  await expect(page.getByTestId("product-name")).toHaveText("Granola maison");
+  await expect(page.getByRole("alert")).toContainText("gone once you leave this page");
+});
+
 test("a label photo already taken can be picked, not only a new one", async ({ page }) => {
   await offline(page, []);
   await connectModel(page);

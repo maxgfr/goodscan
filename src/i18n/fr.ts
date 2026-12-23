@@ -384,4 +384,6 @@ export const fr: Messages = {
   notFoundDigits:
     "{code} ne peut pas être un code-barres : un de ses chiffres est faux. Comparez avec l'emballage.",
   aiFromLibrary: "Depuis vos photos",
+  labelUnsaved:
+    "Non enregistré : le stockage de ce site est plein ou bloqué dans votre navigateur. Ce qui a été lu sera perdu en quittant cette page.",
 };

@@ -374,6 +374,8 @@ export const en = {
   notFoundDigits:
     "{code} cannot be a barcode: one of its digits is wrong. Check it against the package.",
   aiFromLibrary: "From your photos",
+  labelUnsaved:
+    "Not saved: this site's storage in your browser is full or blocked. What was read is gone once you leave this page.",
 };
 
 export type Messages = typeof en;

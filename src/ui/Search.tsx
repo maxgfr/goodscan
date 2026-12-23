@@ -50,12 +50,19 @@ export function Search({ q }: { q: string }) {
   const [state, setState] = useState<State>(() => shown.get(key) ?? { status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [fromWeb, setFromWeb] = useState<Product | null>(null);
+  const [unsaved, setUnsaved] = useState(false);
 
   /** Found on the web: with a barcode it opens like any product (kept, so no new search). */
   async function webProduct(p: Product) {
     if (!p.code) return setFromWeb(p);
-    await cacheProduct(p.code, lang, p).catch(() => undefined);
-    go({ name: "product", code: p.code });
+    const kept = await cacheProduct(p.code, lang, p).then(
+      () => true,
+      () => false,
+    );
+    if (kept) return go({ name: "product", code: p.code });
+    // Its own page would know nothing of it: shown here, and said to be on this page only.
+    setUnsaved(true);
+    setFromWeb(p);
   }
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt asks again
@@ -133,7 +140,7 @@ export function Search({ q }: { q: string }) {
     </section>
   );
 
-  if (fromWeb) return <ProductView product={fromWeb} onLabel={setFromWeb} />;
+  if (fromWeb) return <ProductView product={fromWeb} unsaved={unsaved} onLabel={setFromWeb} />;
 
   return (
     <>

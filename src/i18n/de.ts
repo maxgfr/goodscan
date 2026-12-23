@@ -385,4 +385,6 @@ export const de: Messages = {
   notFoundDigits:
     "{code} kann kein Barcode sein: Eine Ziffer ist falsch. Bitte mit der Packung vergleichen.",
   aiFromLibrary: "Aus deinen Fotos",
+  labelUnsaved:
+    "Nicht gespeichert: Der Speicher dieser Seite ist im Browser voll oder blockiert. Das Gelesene ist weg, sobald du diese Seite verlässt.",
 };
