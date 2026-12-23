@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { RAW } from "../data/fixtures";
 import { normalize } from "../data/off";
 import type { Attribute } from "../data/product";
-import { DEFAULT_PREFERENCES, matchProduct } from "./match";
+import { allergenAttributes, DEFAULT_PREFERENCES, matchProduct } from "./match";
 
 const attr = (id: string, match?: number): Attribute =>
   match === undefined
@@ -43,6 +43,36 @@ describe("preference matching", () => {
       { allergens_no_nuts: "mandatory" },
     );
     expect(m.status).toBe("may_not_match");
+  });
+
+  test("an allergen the product lists rules it out, whatever its attribute says", () => {
+    const prefs = {
+      nutriscore: "very_important",
+      allergens_no_gluten: "mandatory",
+      allergens_no_nuts: "mandatory",
+    } as const;
+    const absent = { ...attr("allergens_no_gluten", 100), title: "Does not contain: Gluten" };
+    const p = { attributes: [attr("nutriscore", 90), absent, attr("allergens_no_nuts", 100)] };
+    expect(matchProduct(p, prefs).status).toBe("very_good_match");
+
+    const listed = matchProduct({ ...p, allergens: ["en:milk", "en:gluten"] }, prefs);
+    expect(listed).toMatchObject({ status: "does_not_match", score: 0 });
+    expect(listed.failed.map((a) => a.title)).toEqual(["Gluten"]);
+    // Unknown to the attributes, or with none at all.
+    for (const attributes of [[attr("allergens_no_gluten")], []]) {
+      const m = matchProduct({ attributes, allergens: ["en:gluten"] }, prefs);
+      expect(m.status).toBe("does_not_match");
+    }
+    const traces = matchProduct({ ...p, traces: ["en:nuts"] }, prefs);
+    expect(traces.status).toBe("may_not_match");
+    expect(traces.doubtful.map((a) => a.id)).toEqual(["allergens_no_nuts"]);
+  });
+
+  test("an allergen listed as present stays so when it is also listed as a trace", () => {
+    const p = { attributes: [], allergens: ["en:sesame-seeds"], traces: ["en:sesame-seeds"] };
+    expect(allergenAttributes(p)).toMatchObject([
+      { id: "allergens_no_sesame_seeds", match: 0, title: "sesame seeds" },
+    ]);
   });
 
   test("unknown mandatory or too much unknown", () => {

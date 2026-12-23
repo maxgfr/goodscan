@@ -14,7 +14,7 @@ import {
 } from "../data/product";
 import type { MessageKey } from "../i18n";
 import { rateIngredients } from "../score/cosmetic";
-import { type Match, matchProduct } from "../score/match";
+import { allergenAttributes, allergenName, type Match, matchProduct } from "../score/match";
 import { type Reason, type Score, scoreProduct, verdictOf } from "../score/score";
 import { fopBox } from "../score/us";
 import { Additives, nameOf } from "./Additives";
@@ -220,11 +220,12 @@ export function ProductView({
   const { t, region, preferences } = useApp();
   const score = useMemo(() => scoreProduct(product), [product]);
   // Food preferences say nothing about a cosmetic.
-  const match = useMemo(
-    () =>
-      product.attributes.length && !isCosmetic(product) ? matchProduct(product, preferences) : null,
-    [product, preferences],
-  );
+  const match = useMemo(() => {
+    if (isCosmetic(product)) return null;
+    const m = matchProduct(product, preferences);
+    // Without attributes nothing can match, but an allergen read on a label still rules it out.
+    return product.attributes.length || m.failed.length || m.doubtful.length ? m : null;
+  }, [product, preferences]);
   const db = DATABASES.find((d) => d.source === product.source);
   const food = isFood(product);
   const cosmetic = isCosmetic(product);
@@ -703,38 +704,20 @@ function Concerns({ score }: { score: Score }) {
   );
 }
 
-const tagName = (tag: string) => tag.replace(/^\w\w:/, "").replace(/-/g, " ");
-
 function Allergens({ product }: { product: P }) {
   const { t } = useApp();
-  const fromAttributes = (prefix: string) =>
-    product.attributes.filter(
-      (a) =>
-        a.id.startsWith("allergens_no_") &&
-        a.status === "known" &&
-        a.match !== undefined &&
-        (prefix === "contains" ? a.match <= 10 : a.match > 10 && a.match <= 50),
-    );
   // Open Food Facts' attribute titles are in the user's language, and say
   // "Contains: milk" or "May contain: nuts": the label is ours, the allergen theirs.
-  const bare = (title: string) => title.replace(/^[^:：]{1,40}\s?[:：]\s*/, "");
-  // The attributes cover the fourteen regulated allergens: a tag outside them (kiwi) is listed too.
-  const titled = (kind: "contains" | "traces", tags: string[]) => {
-    const known = fromAttributes(kind);
-    const ids = new Set(product.attributes.map((a) => a.id));
-    return [
-      ...known.map((a) => bare(a.title)),
-      ...tags
-        .filter(
-          (tag) =>
-            !known.length ||
-            !ids.has(`allergens_no_${tag.replace(/^\w\w:/, "").replace(/-/g, "_")}`),
-        )
-        .map(tagName),
-    ];
-  };
-  const list = titled("contains", product.allergens);
-  const traceList = titled("traces", product.traces);
+  const between = (over: number, upTo: number) => [
+    ...new Set(
+      allergenAttributes(product)
+        .filter((a) => a.status === "known" && a.match !== undefined)
+        .filter(({ match = 100 }) => match > over && match <= upTo)
+        .map((a) => allergenName(a.title)),
+    ),
+  ];
+  const list = between(-1, 10);
+  const traceList = between(10, 50);
   const checked =
     Boolean(product.ingredients) ||
     product.attributes.some((a) => a.id.startsWith("allergens_no_") && a.status === "known");

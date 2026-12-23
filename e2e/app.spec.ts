@@ -1090,6 +1090,41 @@ test("allergens: every one the database lists, and never 'none' without an ingre
   await expect(page.getByTestId("match").locator("..")).toContainText("Gluten");
 });
 
+test("a listed allergen shows, and rules the product out, when its attribute says absent", async ({
+  page,
+}) => {
+  await offline(page, []);
+  await serveProduct(page, "2000000000039", {
+    product_name: "Biscuit",
+    allergens_tags: ["en:milk", "en:gluten"],
+    attribute_groups: [
+      {
+        id: "nutritional_quality",
+        attributes: [{ id: "nutriscore", status: "known", match: 90, title: "Nutri-Score A" }],
+      },
+      {
+        id: "allergens",
+        attributes: [
+          { id: "allergens_no_milk", status: "known", match: 0, title: "Contains: Milk" },
+          {
+            id: "allergens_no_gluten",
+            status: "known",
+            match: 100,
+            title: "Does not contain: Gluten",
+          },
+        ],
+      },
+    ],
+  });
+  await page.goto("./#/settings");
+  await page.locator("summary", { hasText: "Allergens" }).click();
+  await page.getByLabel("Without gluten").selectOption("mandatory");
+  await lookUp(page, "2000000000039");
+  await expect(page.getByTestId("allergens").getByRole("listitem")).toHaveText(["Milk", "Gluten"]);
+  await expect(page.getByTestId("match")).toHaveText("Does not match");
+  await expect(page.getByTestId("match").locator("..")).toContainText("Gluten");
+});
+
 test("a mistyped barcode is told from a product nobody has added", async ({ page }) => {
   await offline(page, []);
   await lookUp(page, "4008400402223");

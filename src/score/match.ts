@@ -9,6 +9,8 @@
  * - a mandatory attribute scoring ≤ 10 means "does not match" (e.g. it has an
  *   allergen), ≤ 50 "may not match" (e.g. traces), unknown "unknown";
  * - when half the weight is on unknown attributes, the match is unknown too.
+ *
+ * An allergen the product lists counts, whatever its attribute says.
  */
 import attributesData from "../data/attributes.json";
 import type { Attribute, Product } from "../data/product";
@@ -59,7 +61,39 @@ export interface Match {
   unknown: Attribute[];
 }
 
-export function matchProduct(p: Pick<Product, "attributes">, prefs: Preferences): Match {
+const NO_ALLERGEN = "allergens_no_";
+const tagName = (tag: string) => tag.replace(/^\w\w:/, "").replace(/-/g, " ");
+
+/** "Contains: milk" as "milk", in the language the database answered in. */
+export const allergenName = (title: string) => title.replace(/^[^:：]{1,40}\s?[:：]\s*/, "");
+
+type Listed = Pick<Product, "attributes"> & Partial<Pick<Product, "allergens" | "traces">>;
+
+/**
+ * What is known of each allergen: the product's attributes, and its lists of
+ * allergens and traces. The two can disagree, and the lists can name one that has
+ * no attribute (kiwi, or any read from a photo): the worst is kept, never "absent".
+ */
+export function allergenAttributes(p: Listed): Attribute[] {
+  const all = new Map(
+    p.attributes.filter((a) => a.id.startsWith(NO_ALLERGEN)).map((a) => [a.id, a]),
+  );
+  const list = (tags: string[] = [], match: number, enough: number) => {
+    for (const tag of tags) {
+      const name = tagName(tag);
+      const id = `${NO_ALLERGEN}${name.toLowerCase().replace(/\s+/g, "_")}`;
+      const a = all.get(id);
+      if (a?.status === "known" && a.match !== undefined && a.match <= enough) continue;
+      const title = a ? allergenName(a.title) : name;
+      all.set(id, { id, group: a?.group ?? "allergens", status: "known", match, title });
+    }
+  };
+  list(p.allergens, 0, 10);
+  list(p.traces, 20, 50);
+  return [...all.values()];
+}
+
+export function matchProduct(p: Listed, prefs: Preferences): Match {
   let total = 0;
   let weight = 0;
   let unknownWeight = 0;
@@ -68,7 +102,11 @@ export function matchProduct(p: Pick<Product, "attributes">, prefs: Preferences)
   const unknown: Attribute[] = [];
   let mandatoryUnknown = false;
 
-  for (const a of p.attributes) {
+  const allergens = new Map(allergenAttributes(p).map((a) => [a.id, a]));
+  const attributes = p.attributes.map((a) => allergens.get(a.id) ?? a);
+  for (const a of p.attributes) allergens.delete(a.id);
+
+  for (const a of [...attributes, ...allergens.values()]) {
     const importance = prefs[a.id] ?? "not_important";
     const factor = FACTOR[importance];
     if (!factor) continue;
@@ -94,7 +132,7 @@ export function matchProduct(p: Pick<Product, "attributes">, prefs: Preferences)
     doubtful,
     unknown,
   });
-  if (!p.attributes.length || score === null) return result("unknown_match", null);
+  if (score === null) return result("unknown_match", null);
   if (failed.length) return result("does_not_match", 0);
   if (doubtful.length) return result("may_not_match");
   if (mandatoryUnknown || unknownWeight >= weight / 2) return result("unknown_match");
