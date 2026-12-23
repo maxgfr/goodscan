@@ -170,7 +170,7 @@ describe("official sources, live", () => {
   }, 60_000);
 
   test("the deployed better-choice lists answer", async () => {
-    const res = await fetch("https://maxgfr.github.io/goodscan/alternatives/fr/0.json");
+    const res = await fetch("https://goodscan.maxgfr.fr/alternatives/fr/0.json");
     expect(res.ok).toBe(true);
     const shard = (await res.json()) as Record<
       string,

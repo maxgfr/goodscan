@@ -22,7 +22,7 @@ createRoot(root).render(
 if (import.meta.env.PROD) registerSW({ immediate: true });
 
 // The better-choice lists' cache before its name carried the app's. The name says nothing of whose
-// it is, on an origin every maxgfr.github.io page shares: only the lists of this very site go.
+// it is, on an origin that other sites can share: only the lists of this very site go.
 // The photos had an "off-images" too, left alone: their servers are anyone's, so nothing in it
 // tells this site's photos from another's.
 async function dropOldCache(name: string, ours: (url: string) => boolean) {

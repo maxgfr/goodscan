@@ -1,5 +1,5 @@
 /**
- * Relative paths (the site lives under /goodscan/), a CSP injected into the
+ * Relative paths (the site works under any base), a CSP injected into the
  * built page, and the PWA: a manifest and a Workbox service worker that
  * precaches the app (the ZXing .wasm included) and keeps product photos.
  *
@@ -93,10 +93,12 @@ export default defineConfig({
         clientsClaim: true,
         globPatterns: ["**/*.{js,css,html,svg,png,ico,wasm,json}"],
         // The better-choice lists are fetched one shard at a time, not installed.
-        globIgnores: ["alternatives/**"],
+        // move.html brings over the data of the old address: a page of its own, not the app's.
+        globIgnores: ["alternatives/**", "move.html"],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: "index.html",
-        // Named after the app: every project page of maxgfr.github.io shares one Cache Storage.
+        navigateFallbackDenylist: [/\/move\.html/],
+        // Named after the app: every project page of the old address shares one Cache Storage.
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.includes("/alternatives/"),

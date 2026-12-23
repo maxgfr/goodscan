@@ -95,7 +95,7 @@ describe("Open Food Facts, live", () => {
       expect(page.hits[0]?.source).toBe(db);
       const host = DATABASES.find((d) => d.source === db)?.host ?? "";
       const res = await fetch(searchUrl(host, q, "en", 1), {
-        headers: { Origin: "https://maxgfr.github.io" },
+        headers: { Origin: "https://goodscan.maxgfr.fr" },
       });
       expect(res.headers.get("access-control-allow-origin"), db).toBe("*");
       await Bun.sleep(1000);

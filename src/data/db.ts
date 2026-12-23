@@ -134,6 +134,6 @@ const CACHES = ["goodscan-off-images", "goodscan-alternatives"];
 export async function clearAll() {
   const d = await open();
   await Promise.all([d.clear("history"), d.clear("products")]);
-  // By name, never all of them: the other sites of this origin have theirs next to these.
+  // By name, never all of them: another site of the same origin would have its own next to these.
   if ("caches" in globalThis) await Promise.all(CACHES.map((name) => caches.delete(name)));
 }

@@ -419,7 +419,7 @@ test("storage full (another site of the origin filled it): say so, keep working"
 }) => {
   const errors: string[] = [];
   await offline(page, errors);
-  // Every project page of maxgfr.github.io shares this origin's localStorage.
+  // An origin has one localStorage: at the old address, every project page shared it.
   await page.addInitScript(() => {
     Storage.prototype.setItem = () => {
       throw new DOMException("The quota has been exceeded.", "QuotaExceededError");

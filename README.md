@@ -11,7 +11,7 @@ vegan, low salt…) and it tells you whether a product is for you, the way the O
 do. Connect your own AI model if you like, to have a score explained, ask questions, or, when a
 product is missing, read its label from a photo or look it up on the web. An installable PWA: no account, no server.
 
-**→ [maxgfr.github.io/goodscan](https://maxgfr.github.io/goodscan/)**
+**→ [goodscan.maxgfr.fr](https://goodscan.maxgfr.fr/)**
 
 <p align="center">
   <img src="docs/demo.gif" width="380" alt="Coca-Cola Zero looked up by its barcode: a score of 17, Bad, each point of the score with its reason, then its six additives worst first, each with what it does and how worrying it is, and aspartame opened: a moderate concern, and every reason why, from IARC and WHO to EFSA's re-evaluation">
@@ -294,9 +294,10 @@ goodscan is a guide, not medical advice; data can be wrong or out of date.
 
 - History, cached products and preferences stay in your browser (IndexedDB, localStorage). One
   button erases them, with the AI model and its key.
-- Every project page of maxgfr.github.io shares one browser storage: everything goodscan keeps is
-  named after it, and when another site has filled that storage, the settings say a change is
-  kept for this page only instead of "Saved".
+- goodscan has an address of its own, so no other site shares its browser storage. Every project
+  page of its old address, maxgfr.github.io, shares one: [this page](https://goodscan.maxgfr.fr/move.html)
+  copies the data left there. Everything goodscan keeps is named after it, and when the storage is
+  full, the settings say a change is kept for this page only instead of "Saved".
 - The page talks to Open Food Facts and, if you connect one, to your AI provider, straight from
   your browser. The API key is encrypted at rest with PQBox under a device key in IndexedDB.
 - A strict Content Security Policy: scripts only from this site, images only from this site and

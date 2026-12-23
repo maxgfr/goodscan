@@ -1,6 +1,6 @@
 /**
- * localStorage that never throws. Every project page of maxgfr.github.io shares one
- * origin, so one localStorage: another site can fill it, or the browser can block it.
+ * localStorage that never throws. It can be full (every project page of the old address,
+ * maxgfr.github.io, shares one), or the browser can block it.
  * A read then gives nothing, a write says whether it was kept.
  */
 export function readItem(key: string): string | null {
