@@ -947,6 +947,50 @@ test("a label reading the full storage refuses is said to be on this page only",
   await expect(page.getByRole("alert")).toContainText("gone once you leave this page");
 });
 
+test("a photo with nothing to read is said so, and another one can be taken", async ({ page }) => {
+  await offline(page, []);
+  await page.route(/world\.openbeautyfacts\.org\/api\/v3\/product\/3600000000009/, (route) =>
+    route.fulfill({
+      headers: cors,
+      json: { status: "success", product: { code: "3600000000009", product_name: "Crème test" } },
+    }),
+  );
+  let blurred = true;
+  await page.route(`${ENDPOINT}/chat/completions`, (route) =>
+    blurred && route.request().method() === "POST"
+      ? route.fulfill({
+          headers: cors,
+          json: {
+            id: "cmpl-1",
+            object: "chat.completion",
+            created: 1,
+            model: "mock-model",
+            choices: [
+              {
+                index: 0,
+                message: {
+                  role: "assistant",
+                  content: JSON.stringify({ name: null, ingredients: "", confidence: "low" }),
+                },
+                finish_reason: "stop",
+              },
+            ],
+            usage: { prompt_tokens: 10, completion_tokens: 10, total_tokens: 20 },
+          },
+        })
+      : route.fallback(),
+  );
+  await connectModel(page);
+  await lookUp(page, "3600000000009");
+  const photo = page.getByLabel("Read the ingredient list from a photo");
+  await photo.setInputFiles(PNG);
+  await expect(page.getByText(/^Nothing could be read on this photo/)).toBeVisible();
+  await page.reload();
+  blurred = false;
+  await photo.setInputFiles(PNG);
+  await expect(page.getByTestId("verdict")).toHaveText("Bad");
+});
+
 test("a label photo already taken can be picked, not only a new one", async ({ page }) => {
   await offline(page, []);
   await connectModel(page);

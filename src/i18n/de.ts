@@ -387,4 +387,6 @@ export const de: Messages = {
   aiFromLibrary: "Aus deinen Fotos",
   labelUnsaved:
     "Nicht gespeichert: Der Speicher dieser Seite ist im Browser voll oder blockiert. Das Gelesene ist weg, sobald du diese Seite verlässt.",
+  labelNothing:
+    "Auf diesem Foto war nichts zu lesen. Versuche ein anderes, näher und mit scharfem Text.",
 };

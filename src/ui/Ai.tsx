@@ -7,6 +7,7 @@ import {
   explainAdditive,
   explainProduct,
   findOnline,
+  nothingRead,
   productFacts,
   productFromCosmeticLabel,
   productFromLabel,
@@ -100,11 +101,15 @@ export function LabelReader({
     setError(null);
     try {
       const image = await preparePhoto(file);
-      onProduct(
-        cosmetic
-          ? productFromCosmeticLabel(await readCosmeticLabel({ settings }, image), cosmetic)
-          : productFromLabel(await readLabel({ settings }, image, lang), code, base),
-      );
+      let product: Product | null = null;
+      if (cosmetic) {
+        product = productFromCosmeticLabel(await readCosmeticLabel({ settings }, image), cosmetic);
+      } else {
+        const label = await readLabel({ settings }, image, lang);
+        if (!nothingRead(label)) product = productFromLabel(label, code, base);
+      }
+      if (product) onProduct(product);
+      else setError(t("labelNothing"));
     } catch (err) {
       setError(t("aiError", { message: message(err) }));
     } finally {

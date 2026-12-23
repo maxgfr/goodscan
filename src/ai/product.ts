@@ -9,6 +9,7 @@ import { languageName } from "llm-connect";
 import { z } from "zod";
 import { SWEETENERS } from "../data/off";
 import type { Nutriments, Product } from "../data/product";
+import { ingredientCount } from "../score/cosmetic";
 import type { Match } from "../score/match";
 import { type AdditiveInfo, additiveLevel, type Score } from "../score/score";
 import { type Answer, answer, type CallContext, structured } from "./call";
@@ -341,11 +342,24 @@ export async function readCosmeticLabel(
   );
 }
 
-/** The list read from a photo, on the product the database gave: it goes through scoreCosmetic. */
-export function productFromCosmeticLabel(label: CosmeticLabelAnswer, base: Product): Product {
-  const product: Product = { ...base, estimated: true };
+/** Nothing on the photo that says anything of the food: blurred, or the wrong side of the pack. */
+export const nothingRead = (label: LabelAnswer): boolean =>
+  Object.values(label.per100).every((v) => v === null) &&
+  !label.ingredients?.trim() &&
+  !label.additives.length &&
+  !label.allergens.length;
+
+/**
+ * The list read from a photo, on the product the database gave: it goes through
+ * scoreCosmetic. Null when the photo showed none.
+ */
+export function productFromCosmeticLabel(
+  label: CosmeticLabelAnswer,
+  base: Product,
+): Product | null {
   const ingredients = label.ingredients.trim();
-  if (ingredients) product.ingredients = ingredients;
+  if (!ingredientCount(ingredients)) return null;
+  const product: Product = { ...base, ingredients, estimated: true };
   if (!base.name && label.name) product.name = label.name;
   return product;
 }

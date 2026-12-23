@@ -376,6 +376,8 @@ export const en = {
   aiFromLibrary: "From your photos",
   labelUnsaved:
     "Not saved: this site's storage in your browser is full or blocked. What was read is gone once you leave this page.",
+  labelNothing:
+    "Nothing could be read on this photo. Try another one, closer and with the text sharp.",
 };
 
 export type Messages = typeof en;

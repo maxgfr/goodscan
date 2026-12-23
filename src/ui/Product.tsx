@@ -236,9 +236,9 @@ export function ProductView({
   const db = DATABASES.find((d) => d.source === product.source);
   const food = isFood(product);
   const cosmetic = isCosmetic(product);
+  // Without a score a photo is always offered: an earlier one may have shown too little.
   const needsLabel =
-    !product.estimated &&
-    ((food && (score.value === null || !score.nutri)) || (cosmetic && score.value === null));
+    ((food || cosmetic) && score.value === null) || (food && !score.nutri && !product.estimated);
 
   const us = food ? <UsBox product={product} /> : null;
   const badges = food ? <Badges product={product} score={score} /> : null;

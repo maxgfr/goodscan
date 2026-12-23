@@ -386,4 +386,6 @@ export const fr: Messages = {
   aiFromLibrary: "Depuis vos photos",
   labelUnsaved:
     "Non enregistré : le stockage de ce site est plein ou bloqué dans votre navigateur. Ce qui a été lu sera perdu en quittant cette page.",
+  labelNothing:
+    "Rien n'a pu être lu sur cette photo. Essayez-en une autre, de plus près et avec un texte net.",
 };

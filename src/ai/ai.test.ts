@@ -14,6 +14,7 @@ import {
   type LabelAnswer,
   type OnlineAnswer,
   productFacts,
+  productFromCosmeticLabel,
   productFromLabel,
   productFromOnline,
   readLabel,
@@ -327,6 +328,18 @@ describe("AI", () => {
     const s = p ? scoreProduct(p) : null;
     expect(s?.value).not.toBeNull();
     expect(s?.cosmetic?.length).toBeGreaterThan(0);
+  });
+
+  test("a photo that shows no ingredient list makes no reading", () => {
+    const base = normalize({ code: "1", product_name: "X" }, "obf", "en");
+    const read = (ingredients: string) =>
+      productFromCosmeticLabel({ name: null, ingredients, confidence: "low" }, base);
+    expect(read(" ")).toBeNull();
+    expect(read("Ingredients:")).toBeNull();
+    expect(read("Aqua, Glycerin")).toMatchObject({
+      estimated: true,
+      ingredients: "Aqua, Glycerin",
+    });
   });
 
   test("a site proxy, only with a valid endpoint", () => {
