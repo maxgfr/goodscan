@@ -480,22 +480,13 @@ test("ask AI about one additive: explained from its level, kept when reopened", 
 
 test.describe("offline", () => {
   test.use({ serviceWorkers: "allow" });
-  test("product photos are cached as CORS responses; the old opaque cache is gone", async ({
-    page,
-    context,
-  }) => {
+  test("product photos are cached as CORS responses", async ({ page, context }) => {
     await offline(context, []);
     await page.goto("./");
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;
-      // What an older version left: its photos cache, under a name without the app's.
-      await (await caches.open("off-images")).put(
-        "https://images.openfoodfacts.org/x.jpg",
-        new Response("x"),
-      );
     });
     await page.reload();
-    await expect.poll(() => page.evaluate(() => caches.has("off-images"))).toBe(false);
     await expect
       .poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)))
       .toBe(true);
@@ -1279,6 +1270,11 @@ test("another site's cache that has the name of an old one of ours is left alone
     const cache = await caches.open("alternatives");
     await cache.put("https://example.com/other-site/list.json", new Response("theirs"));
     await cache.put(new URL("alternatives/fr/1.json", location.href).href, new Response("ours"));
+    // Another app that shows Open Food Facts' photos: nothing says whose copy it is.
+    await (await caches.open("off-images")).put(
+      "https://images.openfoodfacts.org/x.jpg",
+      new Response("theirs"),
+    );
   });
   await page.reload();
   const left = () =>
@@ -1288,6 +1284,10 @@ test("another site's cache that has the name of an old one of ours is left alone
         : "gone",
     );
   await expect.poll(left).toEqual(["https://example.com/other-site/list.json"]);
+  await page.waitForTimeout(500);
+  expect(
+    await page.evaluate(async () => (await (await caches.open("off-images")).keys()).length),
+  ).toBe(1);
 });
 
 test("@camera turns off when the user leaves while it starts", async ({ page }) => {
