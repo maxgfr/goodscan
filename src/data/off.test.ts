@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { RAW } from "./fixtures";
-import { LookupError, lookup, RateLimiter, USER_AGENT } from "./off";
+import { LookupError, lookup, normalize, RateLimiter, USER_AGENT } from "./off";
 
 type Call = { url: string; headers: Record<string, string> };
 
@@ -140,4 +140,11 @@ describe("lookup", () => {
       lookup("3017620422003", { lang: "en", fetch: f, limiter: full }),
     ).rejects.toMatchObject({ kind: "rate-limit" });
   });
+});
+
+test("an empty value is a missing one, not a zero that would raise the score", () => {
+  const raw = {
+    nutriments: { sugars_100g: "", salt_100g: " ", fat_100g: "3.5", proteins_100g: 0 },
+  };
+  expect(normalize(raw, "off", "en").nutriments).toEqual({ fat: 3.5, proteins: 0 });
 });

@@ -36,6 +36,9 @@ type State =
     }
   | { status: "error"; kind: SearchError["kind"] };
 
+/** Results already shown, this session: Back from a product asks the databases nothing again. */
+const shown = new Map<string, State & { status: "done" }>();
+
 const names = (sources: Source[]) =>
   DATABASES.filter((d) => sources.includes(d.source))
     .map((d) => d.name)
@@ -43,7 +46,8 @@ const names = (sources: Source[]) =>
 
 export function Search({ q }: { q: string }) {
   const { t, lang, settings } = useApp();
-  const [state, setState] = useState<State>({ status: "loading" });
+  const key = `${lang}|${q}`;
+  const [state, setState] = useState<State>(() => shown.get(key) ?? { status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [fromWeb, setFromWeb] = useState<Product | null>(null);
 
@@ -56,12 +60,17 @@ export function Search({ q }: { q: string }) {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt asks again
   useEffect(() => {
+    const before = shown.get(key);
+    if (before && attempt === 0) {
+      setState(before);
+      return;
+    }
     const ctrl = new AbortController();
     setState({ status: "loading" });
     searchProducts(q, { lang, signal: ctrl.signal })
-      .then((r) =>
-        setState({
-          status: "done",
+      .then((r) => {
+        const done = {
+          status: "done" as const,
           hits: r.hits,
           count: r.count,
           counts: r.counts,
@@ -69,8 +78,10 @@ export function Search({ q }: { q: string }) {
           next: withMore(r),
           failed: r.failed,
           more: false,
-        }),
-      )
+        };
+        if (!r.failed.length) shown.set(key, done);
+        setState(done);
+      })
       .catch((err) => {
         if (!ctrl.signal.aborted)
           setState({ status: "error", kind: err instanceof SearchError ? err.kind : "network" });
@@ -98,15 +109,17 @@ export function Search({ q }: { q: string }) {
         sources: state.next,
       });
       const seen = new Set(state.hits.map((h) => h.code));
-      setState({
+      const done = {
         ...state,
         hits: [...state.hits, ...next.hits.filter((h) => !seen.has(h.code))],
         page: next.page,
         next: withMore(next),
         more: false,
-      });
+      };
+      if (!state.failed.length) shown.set(key, done);
+      setState(done);
     } catch {
-      setState({ ...state, more: false });
+      setState({ ...state, failed: state.next, more: false });
     }
   }
 

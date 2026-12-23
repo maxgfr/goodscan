@@ -373,4 +373,14 @@ export const fr: Messages = {
   updateReady: "Une nouvelle version est prête.",
   updateReload: "Recharger",
   back: "Retour",
+  undo: "Annuler",
+  cancel: "Ne rien effacer",
+  historyRemoved: "Retiré de l'historique.",
+  historyFailed:
+    "Échec : le stockage de ce site est bloqué ou occupé dans votre navigateur. Fermez ses autres onglets et réessayez.",
+  settingsEraseYes: "Oui, tout effacer",
+  allergensUnknown: "Inconnus : la liste des ingrédients manque. Vérifiez l'emballage.",
+  notFoundDigits:
+    "{code} ne peut pas être un code-barres : un de ses chiffres est faux. Comparez avec l'emballage.",
+  aiFromLibrary: "Depuis vos photos",
 };

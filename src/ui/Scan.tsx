@@ -20,6 +20,7 @@ export function Scan() {
   const { t, history } = useApp();
   const video = useRef<HTMLVideoElement>(null);
   const camera = useRef<Camera | null>(null);
+  const starts = useRef<AbortController | null>(null);
   const [on, setOn] = useState(false);
   const [starting, setStarting] = useState(false);
   const [torch, setTorch] = useState(false);
@@ -28,6 +29,7 @@ export function Scan() {
   const [busyPhoto, setBusyPhoto] = useState(false);
 
   const stop = useCallback(() => {
+    starts.current?.abort();
     camera.current?.stop();
     camera.current = null;
     setOn(false);
@@ -39,14 +41,22 @@ export function Scan() {
     if (!video.current) return;
     setError(null);
     setStarting(true);
+    const start = new AbortController();
+    starts.current = start;
+    const { signal } = start;
     try {
-      camera.current = await startCamera(video.current, (found) => {
-        navigator.vibrate?.(40);
-        stop();
-        go({ name: "product", code: found });
-      });
+      camera.current = await startCamera(
+        video.current,
+        (found) => {
+          navigator.vibrate?.(40);
+          stop();
+          go({ name: "product", code: found });
+        },
+        signal,
+      );
       setOn(true);
     } catch (err) {
+      if (signal.aborted) return;
       const kind = (err as { kind?: CameraError }).kind;
       setError(kind === "insecure" ? t("scanInsecure") : t("scanNoCamera"));
     } finally {

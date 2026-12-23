@@ -1,6 +1,7 @@
 /** One product: the score and why, the US or EU view first, "for you", then the details. */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { type Alternative, findAlternatives, marketOf } from "../data/alternatives";
+import { mistyped } from "../data/barcode";
 import type { CosmeticCategory } from "../data/cosmetics";
 import { cacheProduct } from "../data/db";
 import { ADD_PRODUCT_URL, DATABASES, productUrl } from "../data/off";
@@ -19,6 +20,7 @@ import { fopBox } from "../score/us";
 import { Additives, nameOf } from "./Additives";
 import { AiPanel, LabelReader, WebFinder, WebSources } from "./Ai";
 import {
+  Button,
   GradeBadge,
   Icon,
   LEVEL_DOT,
@@ -45,17 +47,14 @@ const VERDICT_KEY = {
 export function ProductPage({ code, db }: { code: string; db?: Source }) {
   const { t, lang, refreshHistory } = useApp();
   const onSaved = useCallback(() => void refreshHistory(), [refreshHistory]);
-  const state = useProduct(code, lang, onSaved, db);
+  const { state, retry } = useProduct(code, lang, onSaved, db);
   const [fromLabel, setFromLabel] = useState<P | null>(null);
 
+  // Read from a photo or found on the web: kept, so coming back costs no new photo or search.
   const applyLabel = (p: P) => {
     setFromLabel(p);
-    void remember(code, p).then(onSaved);
-  };
-  // Found on the web: kept like a database answer, so coming back costs no new search.
-  const applyWeb = (p: P) => {
-    applyLabel(p);
     void cacheProduct(code, lang, p).catch(() => undefined);
+    void remember(code, p).then(onSaved);
   };
 
   if (fromLabel) return <ProductView product={fromLabel} onLabel={applyLabel} />;
@@ -94,6 +93,11 @@ export function ProductPage({ code, db }: { code: string; db?: Source }) {
         <div className="grid gap-4">
           <BackLink />
           <Notice tone="error">{text}</Notice>
+          <div>
+            <Button variant="secondary" onClick={retry}>
+              {t("aiRetry")}
+            </Button>
+          </div>
         </div>
       );
     }
@@ -102,9 +106,14 @@ export function ProductPage({ code, db }: { code: string; db?: Source }) {
         <div className="grid gap-4">
           <BackLink />
           <Section title={t("notFoundTitle")}>
+            {mistyped(code) ? (
+              <div className="mb-4">
+                <Notice tone="warn">{t("notFoundDigits", { code })}</Notice>
+              </div>
+            ) : null}
             <p className="mb-4 text-sm text-soft">{t("notFoundBody", { code })}</p>
             <div className="mb-4">
-              <WebFinder code={code} onProduct={applyWeb} />
+              <WebFinder code={code} onProduct={applyLabel} />
             </div>
             <LabelReader code={code} onProduct={applyLabel} prompt={t("aiLabelBody")} />
             <a
@@ -487,6 +496,7 @@ function MatchCard({ match }: { match: Match }) {
       {[
         ["matchFailed", match.failed, "text-rose-700 dark:text-rose-400"],
         ["matchDoubtful", match.doubtful, "text-amber-700 dark:text-amber-400"],
+        ["matchUnknown", match.status === "unknown_match" ? match.unknown : [], "text-muted"],
       ].map(([key, list, tone]) =>
         (list as Match["failed"]).length ? (
           <div key={key as string} className="mt-2">
@@ -708,10 +718,26 @@ function Allergens({ product }: { product: P }) {
   // Open Food Facts' attribute titles are in the user's language, and say
   // "Contains: milk" or "May contain: nuts": the label is ours, the allergen theirs.
   const bare = (title: string) => title.replace(/^[^:：]{1,40}\s?[:：]\s*/, "");
-  const contains = fromAttributes("contains").map((a) => bare(a.title));
-  const traces = fromAttributes("traces").map((a) => bare(a.title));
-  const list = contains.length ? contains : product.allergens.map(tagName);
-  const traceList = traces.length ? traces : product.traces.map(tagName);
+  // The attributes cover the fourteen regulated allergens: a tag outside them (kiwi) is listed too.
+  const titled = (kind: "contains" | "traces", tags: string[]) => {
+    const known = fromAttributes(kind);
+    const ids = new Set(product.attributes.map((a) => a.id));
+    return [
+      ...known.map((a) => bare(a.title)),
+      ...tags
+        .filter(
+          (tag) =>
+            !known.length ||
+            !ids.has(`allergens_no_${tag.replace(/^\w\w:/, "").replace(/-/g, "_")}`),
+        )
+        .map(tagName),
+    ];
+  };
+  const list = titled("contains", product.allergens);
+  const traceList = titled("traces", product.traces);
+  const checked =
+    Boolean(product.ingredients) ||
+    product.attributes.some((a) => a.id.startsWith("allergens_no_") && a.status === "known");
   return (
     <div
       className="mt-4 grid gap-1.5 border-t border-stone-200 pt-3 text-sm dark:border-stone-800"
@@ -731,7 +757,7 @@ function Allergens({ product }: { product: P }) {
             ))}
           </ul>
         ) : (
-          <span className="text-muted">{t("allergensNone")}</span>
+          <span className="text-muted">{t(checked ? "allergensNone" : "allergensUnknown")}</span>
         )}
       </div>
       {traceList.length ? (

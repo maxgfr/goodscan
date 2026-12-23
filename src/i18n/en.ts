@@ -363,6 +363,16 @@ export const en = {
   updateReady: "A new version is ready.",
   updateReload: "Reload",
   back: "Back",
+  undo: "Undo",
+  cancel: "Cancel",
+  historyRemoved: "Removed from the history.",
+  historyFailed:
+    "Not done: this site's storage in your browser is blocked or busy. Close its other tabs and try again.",
+  settingsEraseYes: "Yes, erase everything",
+  allergensUnknown: "Unknown: the ingredient list is missing. Check the package.",
+  notFoundDigits:
+    "{code} cannot be a barcode: one of its digits is wrong. Check it against the package.",
+  aiFromLibrary: "From your photos",
 };
 
 export type Messages = typeof en;

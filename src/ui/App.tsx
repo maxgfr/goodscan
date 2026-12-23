@@ -42,7 +42,7 @@ export function App() {
   const { ready, settings, t } = useApp();
 
   return (
-    <div className="min-h-dvh pb-24 sm:pb-8">
+    <div className="min-h-dvh pb-[calc(6rem+env(safe-area-inset-bottom))] sm:pb-8">
       <header className="sticky top-0 z-20 border-b border-stone-200/70 bg-stone-50/85 backdrop-blur dark:border-stone-800/70 dark:bg-stone-950/85">
         <div className="mx-auto flex h-14 max-w-3xl items-center gap-4 px-4">
           <a

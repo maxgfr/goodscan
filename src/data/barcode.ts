@@ -43,6 +43,10 @@ export function upcEToA(code: string): string | null {
   return validCheckDigit(upcA) ? upcA : null;
 }
 
+/** A digit is wrong: neither the code nor the UPC-A it stands for has the right check digit. */
+export const mistyped = (code: string): boolean =>
+  !validCheckDigit(code) && !(code.length === 8 && upcEToA(code));
+
 /** Digits only, or null when it cannot be a retail barcode. */
 export function cleanCode(raw: string): string | null {
   const code = raw.replace(/[\s-]/g, "");

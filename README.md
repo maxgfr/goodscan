@@ -41,7 +41,8 @@ What you get, for any barcode or product name:
 2. **Look up.** The page asks the Open Food Facts API v3 directly (CORS is open, no key), in your
    language, then Open Beauty, Pet Food and Products Facts. A UPC-A is also tried as its EAN-13.
    It identifies itself with `X-User-Agent` and brakes itself under the API's 15 reads a minute.
-   Products are kept a week in IndexedDB, so a second scan is instant and works offline.
+   Products are kept a week in IndexedDB, so a second scan is instant and works offline; one read
+   from a label photo stays for as long as no database knows it.
 
    **By name:** the same field takes a product name. The page asks the four databases' full-text
    search at once (`/cgi/search.pl?json=1`, CORS open) and interleaves their answers, food first,

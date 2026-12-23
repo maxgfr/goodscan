@@ -85,11 +85,13 @@ export interface Camera {
 /**
  * Starts the back camera into `video` and calls `onCode` once per code read
  * (the same code is not reported again for 3 s, so a held product does not
- * repeat).
+ * repeat). Starting takes a while, a permission prompt included: aborting
+ * `signal` meanwhile turns the camera off again.
  */
 export async function startCamera(
   video: HTMLVideoElement,
   onCode: (code: string) => void,
+  signal?: AbortSignal,
 ): Promise<Camera> {
   if (!window.isSecureContext)
     throw Object.assign(new Error("insecure"), { kind: "insecure" as CameraError });
@@ -109,11 +111,23 @@ export async function startCamera(
     const kind: CameraError = (err as DOMException).name === "NotFoundError" ? "none" : "denied";
     throw Object.assign(new Error(kind), { kind });
   }
-  video.srcObject = stream;
-  video.muted = true;
-  video.setAttribute("playsinline", "");
-  await video.play().catch(() => undefined);
-  const d = await getDetector();
+  const off = () => {
+    for (const t of stream.getTracks()) t.stop();
+    video.srcObject = null;
+  };
+  let d: Detector;
+  try {
+    signal?.throwIfAborted();
+    video.srcObject = stream;
+    video.muted = true;
+    video.setAttribute("playsinline", "");
+    await video.play().catch(() => undefined);
+    d = await getDetector();
+    signal?.throwIfAborted();
+  } catch (err) {
+    off();
+    throw err;
+  }
 
   let stopped = false;
   let last = "";
@@ -152,8 +166,7 @@ export async function startCamera(
     },
     stop() {
       stopped = true;
-      for (const t of stream.getTracks()) t.stop();
-      video.srcObject = null;
+      off();
     },
   };
 }

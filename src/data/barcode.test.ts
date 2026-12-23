@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { checkDigit, cleanCode, lookupCodes, upcEToA, validCheckDigit } from "./barcode";
+import { checkDigit, cleanCode, lookupCodes, mistyped, upcEToA, validCheckDigit } from "./barcode";
 
 describe("barcodes", () => {
   test("check digits of real products", () => {
@@ -20,6 +20,13 @@ describe("barcodes", () => {
     expect(lookupCodes("049000028911")).toEqual(["049000028911", "0049000028911"]);
     expect(lookupCodes("0049000028911")).toEqual(["0049000028911", "049000028911"]);
     expect(lookupCodes("3017620422003")).toEqual(["3017620422003"]);
+  });
+
+  test("a wrong digit is seen, a short code is not taken for one", () => {
+    expect(mistyped("3017620422003")).toBe(false);
+    expect(mistyped("3017620422004")).toBe(true);
+    // UPC-E: its check digit is the one of the UPC-A it stands for.
+    expect(mistyped("04252614")).toBe(false);
   });
 
   test("UPC-E expands to UPC-A", () => {

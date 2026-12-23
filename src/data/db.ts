@@ -93,6 +93,12 @@ export async function history(): Promise<HistoryItem[]> {
   return items.reverse();
 }
 
+/** Puts back what was just removed, as it was. */
+export async function restoreHistory(items: HistoryItem[]) {
+  const tx = (await open()).transaction("history", "readwrite");
+  await Promise.all([...items.map((item) => tx.store.put(item)), tx.done]);
+}
+
 export async function removeHistory(code: string) {
   await (await open()).delete("history", code);
 }

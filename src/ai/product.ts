@@ -282,6 +282,8 @@ export function productFromLabel(label: LabelAnswer, code: string, base?: Produc
     if (!base.additives.length && label.additives.length)
       product.additives = label.additives.map((a) => tag(a.replace(/^en:/, "")));
     if (!base.nova && label.nova) product.nova = label.nova as 1 | 2 | 3 | 4;
+    // Never fewer allergens than the label says.
+    product.allergens = [...new Set([...base.allergens, ...label.allergens.map(tag)])];
   }
   product.sweeteners = product.additives.some((a) => SWEETENERS.has(a));
   product.estimated = true;

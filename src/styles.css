@@ -59,7 +59,14 @@ a {
 /* In a layer, so a utility on the element (a width, a padding) wins over these. */
 @layer components {
   .input {
-    @apply w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm outline-none transition placeholder:text-stone-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 dark:border-stone-700 dark:bg-stone-900 dark:placeholder:text-stone-400;
+    @apply w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-base outline-none transition placeholder:text-stone-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 dark:border-stone-700 dark:bg-stone-900 dark:placeholder:text-stone-400 sm:text-sm;
+  }
+
+  /* iOS zooms the page into any field below 16px. */
+  @media (pointer: coarse) {
+    .input {
+      font-size: 1rem;
+    }
   }
 
   .label {
@@ -76,7 +83,7 @@ a {
   }
 
   .chip[aria-pressed="true"] {
-    @apply border-brand-600 bg-brand-600 text-white dark:border-brand-500 dark:bg-brand-500 dark:text-stone-950;
+    @apply border-brand-700 bg-brand-700 text-white dark:border-brand-500 dark:bg-brand-500 dark:text-stone-950;
   }
 
   .skeleton {
@@ -104,6 +111,12 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+
   .scanline {
     animation: none;
     top: 50%;

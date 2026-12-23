@@ -98,7 +98,8 @@ export const limiter = new RateLimiter();
 type Raw = Record<string, unknown>;
 
 const num = (v: unknown): number | undefined => {
-  const n = typeof v === "string" ? Number(v) : v;
+  // An empty value is a missing one: Number("") would make it a zero, and a better score.
+  const n = typeof v === "string" ? (v.trim() ? Number(v) : undefined) : v;
   return typeof n === "number" && Number.isFinite(n) ? n : undefined;
 };
 const str = (v: unknown): string | undefined =>

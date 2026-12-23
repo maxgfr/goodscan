@@ -1,5 +1,5 @@
 /** A barcode's product: from this device when it is fresh, else from the databases, else the old copy offline. */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { addHistory, cachedProduct, cacheProduct } from "../data/db";
 import { LookupError, lookup } from "../data/off";
 import type { Product, Source } from "../data/product";
@@ -30,9 +30,12 @@ export function useProduct(
   lang: Lang,
   onSaved: () => void,
   prefer?: Source,
-): ProductState {
+): { state: ProductState; retry: () => void } {
   const [state, setState] = useState<ProductState>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt asks again
   useEffect(() => {
     const ctrl = new AbortController();
     setState({ status: "loading" });
@@ -53,6 +56,14 @@ export function useProduct(
           ...(prefer ? { prefer } : {}),
         });
         if (ctrl.signal.aborted) return;
+        if (!product) {
+          // Read from its label or found on the web, once: still in no database, so kept here.
+          const own = await cachedProduct(code, lang, { stale: true }).catch(() => undefined);
+          if (own?.estimated) {
+            setState({ status: "found", product: own, offline: false });
+            return;
+          }
+        }
         await cacheProduct(code, lang, product).catch(() => undefined);
         if (product) {
           setState({ status: "found", product, offline: false });
@@ -75,7 +86,7 @@ export function useProduct(
       }
     })();
     return () => ctrl.abort();
-  }, [code, lang, onSaved, prefer]);
+  }, [code, lang, onSaved, prefer, attempt]);
 
-  return state;
+  return { state, retry };
 }

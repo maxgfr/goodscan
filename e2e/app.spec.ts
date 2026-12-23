@@ -914,3 +914,276 @@ test.describe("AI web search", () => {
     expect(errors).toEqual([]);
   });
 });
+
+const PNG = {
+  name: "label.png",
+  mimeType: "image/png",
+  buffer: Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64",
+  ),
+};
+
+test("a label read from a photo is kept: opening it again costs no new photo", async ({ page }) => {
+  await offline(page, []);
+  await connectModel(page);
+  await lookUp(page, "1234567890128");
+  await page.getByLabel("Read the label from a photo").setInputFiles(PNG);
+  await expect(page.getByTestId("product-name")).toHaveText("Granola maison");
+  await page.goto("./#/history");
+  await page.getByRole("link", { name: /Granola maison/ }).click();
+  await expect(page.getByTestId("product-name")).toHaveText("Granola maison");
+  // Past the week a database answer is kept, no database knows it still.
+  await page.clock.setFixedTime(Date.now() + 9 * 24 * 3600_000);
+  await page.reload();
+  await expect(page.getByTestId("product-name")).toHaveText("Granola maison");
+});
+
+test("a label photo already taken can be picked, not only a new one", async ({ page }) => {
+  await offline(page, []);
+  await connectModel(page);
+  await lookUp(page, "1234567890128");
+  await expect(page.getByLabel("Read the label from a photo")).toHaveAttribute("capture");
+  const library = page.getByLabel("From your photos");
+  await expect(library).not.toHaveAttribute("capture");
+  await library.setInputFiles(PNG);
+  await expect(page.getByTestId("product-name")).toHaveText("Granola maison");
+});
+
+test("two tabs: a language picked in one keeps the allergens set in the other", async ({
+  page,
+  context,
+}) => {
+  await offline(page, []);
+  await page.goto("./#/settings");
+  const other = await context.newPage();
+  await offline(other, []);
+  await other.goto("./#/settings");
+  await expect(other.getByLabel("Language")).toBeVisible();
+  await page.locator("summary", { hasText: "Allergens" }).click();
+  await page.getByLabel("Without gluten").selectOption("mandatory");
+  // The other tab, as if it had missed the change.
+  await other.getByLabel("Region").selectOption("eu");
+  await page.reload();
+  await page.locator("summary", { hasText: "Allergens" }).click();
+  await expect(page.getByLabel("Without gluten")).toHaveValue("mandatory");
+  await expect(page.getByLabel("Region")).toHaveValue("eu");
+});
+
+test("damaged preferences do not stop the app", async ({ page }) => {
+  const errors: string[] = [];
+  await offline(page, errors);
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "goodscan-prefs",
+      '{"lang":"xx","region":7,"preferences":{"nova":"huge","vegan":"mandatory"}}',
+    ),
+  );
+  await page.goto("./#/settings");
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Vegan" })).toHaveAttribute("aria-pressed", "true");
+  expect(errors).toEqual([]);
+});
+
+test("the history comes back after a wrong tap, and erasing everything asks first", async ({
+  page,
+}) => {
+  await offline(page, []);
+  await lookUp(page, "4008400402222");
+  await expect(page.getByTestId("product-name")).toHaveText("Nutella");
+  await lookUp(page, "3274080005003");
+  await expect(page.getByTestId("verdict")).toHaveText("Excellent");
+  await page.goto("./#/history");
+  const items = page.getByRole("main").getByRole("listitem");
+  await expect(items).toHaveCount(2);
+
+  await page.getByRole("button", { name: "Remove Nutella" }).click();
+  await expect(items).toHaveCount(1);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(items).toHaveCount(2);
+  // Where it was: second.
+  await expect(items.nth(1)).toContainText("Nutella");
+
+  await page.getByRole("button", { name: "Clear history" }).click();
+  await expect(items).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(items).toHaveCount(2);
+
+  await page.goto("./#/settings");
+  await page.getByRole("button", { name: "Erase everything" }).click();
+  await page.goto("./#/history");
+  await expect(items).toHaveCount(2);
+  await page.goto("./#/settings");
+  await page.getByRole("button", { name: "Erase everything" }).click();
+  await page.getByRole("button", { name: "Yes, erase everything" }).click();
+  await expect(page.getByText("Erased.")).toBeVisible();
+  await page.goto("./#/history");
+  await expect(items).toHaveCount(0);
+});
+
+test("preferences reset by mistake come back", async ({ page }) => {
+  await offline(page, []);
+  await page.goto("./#/settings");
+  const vegan = page.getByRole("button", { name: "Vegan" });
+  await vegan.click();
+  await page.getByRole("button", { name: "Reset preferences" }).click();
+  await expect(vegan).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(vegan).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a lookup that failed can be tried again on the spot", async ({ page }) => {
+  await offline(page, []);
+  let down = true;
+  await page.route(/\/api\/v3\/product\//, (route) => (down ? route.abort() : route.fallback()));
+  await lookUp(page, "4008400402222");
+  await expect(page.getByText(/could not be reached/)).toBeVisible();
+  down = false;
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByTestId("product-name")).toHaveText("Nutella");
+});
+
+/** One product as Open Food Facts would answer it. */
+async function serveProduct(page: Page, code: string, product: object) {
+  await page.route(new RegExp(`world\\.openfoodfacts\\.org/api/v3/product/${code}`), (route) =>
+    route.request().method() === "OPTIONS"
+      ? route.fulfill({ status: 204, headers: cors })
+      : route.fulfill({
+          headers: cors,
+          json: { status: "success", product: { code, ...product } },
+        }),
+  );
+}
+
+test("allergens: every one the database lists, and never 'none' without an ingredient list", async ({
+  page,
+}) => {
+  await offline(page, []);
+  await serveProduct(page, "2000000000008", {
+    product_name: "Smoothie",
+    ingredients_text: "kiwi, milk",
+    allergens_tags: ["en:milk", "en:kiwi"],
+    attribute_groups: [
+      {
+        id: "allergens",
+        attributes: [
+          { id: "allergens_no_milk", status: "known", match: 0, title: "Contains: Milk" },
+          { id: "allergens_no_gluten", status: "unknown", title: "Gluten" },
+        ],
+      },
+    ],
+  });
+  await serveProduct(page, "2000000000015", { product_name: "Mystery bar" });
+  await lookUp(page, "2000000000008");
+  await expect(page.getByTestId("allergens").getByRole("listitem")).toHaveText(["Milk", "kiwi"]);
+  await lookUp(page, "2000000000015");
+  await expect(page.getByTestId("product-name")).toHaveText("Mystery bar");
+  await expect(page.getByTestId("allergens")).toContainText("Unknown");
+  await expect(page.getByTestId("allergens")).not.toContainText("None listed");
+
+  // A mandatory preference the database cannot answer is named.
+  await page.goto("./#/settings");
+  await page.locator("summary", { hasText: "Allergens" }).click();
+  await page.getByLabel("Without gluten").selectOption("mandatory");
+  await page.goto("./#/p/2000000000008");
+  await expect(page.getByTestId("match")).toHaveText("Unknown match");
+  await expect(page.getByTestId("match").locator("..")).toContainText("Gluten");
+});
+
+test("a mistyped barcode is told from a product nobody has added", async ({ page }) => {
+  await offline(page, []);
+  await lookUp(page, "4008400402223");
+  await expect(page.getByText(/one of its digits is wrong/)).toBeVisible();
+  await lookUp(page, "1234567890128");
+  await expect(page.getByText(/No open database knows the barcode 1234567890128/)).toBeVisible();
+  await expect(page.getByText(/one of its digits is wrong/)).toHaveCount(0);
+});
+
+test("Back from a product shows the search results without asking again", async ({ page }) => {
+  await offline(page, []);
+  let asked = 0;
+  await page.route(/\/cgi\/search\.pl/, (route) => {
+    asked++;
+    return route.fulfill({
+      headers: cors,
+      json: { count: 1, products: [{ code: "4008400402222", product_name: "Nutella" }] },
+    });
+  });
+  await page.goto("./#/search?q=nutella");
+  await page.getByTestId("search-results").getByRole("link").first().click();
+  await expect(page.getByTestId("product-name")).toHaveText("Nutella");
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(page.getByTestId("search-results").getByRole("link")).toHaveCount(1);
+  expect(asked).toBe(4);
+});
+
+test("another site's cache that has the name of an old one of ours is left alone", async ({
+  page,
+}) => {
+  await offline(page, []);
+  await page.goto("./");
+  await page.evaluate(async () => {
+    const cache = await caches.open("alternatives");
+    await cache.put("https://example.com/other-site/list.json", new Response("theirs"));
+    await cache.put(new URL("alternatives/fr/1.json", location.href).href, new Response("ours"));
+  });
+  await page.reload();
+  const left = () =>
+    page.evaluate(async () =>
+      (await caches.has("alternatives"))
+        ? (await (await caches.open("alternatives")).keys()).map((r) => r.url)
+        : "gone",
+    );
+  await expect.poll(left).toEqual(["https://example.com/other-site/list.json"]);
+});
+
+test("@camera turns off when the user leaves while it starts", async ({ page }) => {
+  await offline(page, []);
+  await page.addInitScript(() => {
+    const media = navigator.mediaDevices;
+    const real = media.getUserMedia.bind(media);
+    const tracks: MediaStreamTrack[] = [];
+    Object.assign(window, { cameraTracks: tracks });
+    media.getUserMedia = async (constraints) => {
+      const stream = await real(constraints);
+      tracks.push(...stream.getTracks());
+      // The time a person takes to answer the permission prompt.
+      await new Promise((r) => setTimeout(r, 1000));
+      return stream;
+    };
+  });
+  await page.goto("./");
+  await page.getByRole("button", { name: "Start the camera" }).click();
+  await page.waitForTimeout(300);
+  await page.goto("./#/history");
+  await page.waitForTimeout(2500);
+  const states = await page.evaluate(() =>
+    (window as unknown as { cameraTracks: MediaStreamTrack[] }).cameraTracks.map(
+      (t) => t.readyState,
+    ),
+  );
+  expect(states).toEqual(["ended"]);
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 360, height: 740 }, hasTouch: true });
+  test("no field makes iOS zoom, nothing scrolls sideways", async ({ page }) => {
+    await offline(page, []);
+    for (const path of ["./", "./#/settings", "./#/p/5449000131805"]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      const small = await page
+        .locator('main :is(input:not([type="file"], [type="checkbox"]), select):visible')
+        .evaluateAll((all) =>
+          all
+            .filter((el) => Number.parseFloat(getComputedStyle(el).fontSize) < 16)
+            .map((el) => el.id || el.outerHTML.slice(0, 60)),
+        );
+      expect(small, path).toEqual([]);
+      const extra = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(extra, path).toBeLessThanOrEqual(0);
+    }
+  });
+});

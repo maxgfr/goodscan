@@ -19,7 +19,7 @@ import { useApp } from "./state";
 export function Settings() {
   const { t, langSetting, setLang, regionSetting, setRegion, refreshHistory, prefsPersisted } =
     useApp();
-  const [erased, setErased] = useState(false);
+  const [erase, setErase] = useState<"ask" | "done" | "failed" | null>(null);
   return (
     <>
       <PageTitle title={t("settingsTitle")} />
@@ -65,19 +65,42 @@ export function Settings() {
 
         <Section title={t("settingsData")}>
           <p className="mb-3 text-sm text-soft">{t("settingsDataNote")}</p>
-          <div className="flex items-center gap-3">
-            <Button
-              variant="danger"
-              onClick={async () => {
-                await clearAll();
-                await refreshHistory();
-                setErased(true);
-              }}
-            >
-              {t("settingsErase")}
-            </Button>
-            {erased ? <span className="text-sm text-muted">{t("settingsErased")}</span> : null}
+          <div className="flex flex-wrap items-center gap-3">
+            {erase === "ask" ? (
+              <>
+                <Button
+                  variant="danger"
+                  onClick={async () => {
+                    const done = await clearAll().then(
+                      () => true,
+                      () => false,
+                    );
+                    await refreshHistory();
+                    setErase(done ? "done" : "failed");
+                  }}
+                >
+                  {t("settingsEraseYes")}
+                </Button>
+                <Button variant="ghost" onClick={() => setErase(null)}>
+                  {t("cancel")}
+                </Button>
+              </>
+            ) : (
+              <Button variant="danger" onClick={() => setErase("ask")}>
+                {t("settingsErase")}
+              </Button>
+            )}
+            {erase === "done" ? (
+              <span className="text-sm text-muted" role="status">
+                {t("settingsErased")}
+              </span>
+            ) : null}
           </div>
+          {erase === "failed" ? (
+            <div className="mt-3">
+              <Notice tone="error">{t("historyFailed")}</Notice>
+            </div>
+          ) : null}
         </Section>
       </div>
     </>
@@ -86,8 +109,12 @@ export function Settings() {
 
 function Preferences() {
   const { t, lang, preferences, setPreferences } = useApp();
-  const set = (id: string, importance: Importance) =>
+  /** The preferences before "reset", to go back to. */
+  const [before, setBefore] = useState<typeof preferences | null>(null);
+  const set = (id: string, importance: Importance) => {
+    setBefore(null);
     setPreferences({ ...preferences, [id]: importance });
+  };
   const name = (n: Record<string, string>) => n[lang] ?? n.en ?? "";
   return (
     <Section title={t("settingsPreferences")}>
@@ -166,10 +193,27 @@ function Preferences() {
           );
         })}
       </div>
-      <div className="mt-4">
-        <Button variant="ghost" onClick={() => setPreferences(DEFAULT_PREFERENCES)}>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <Button
+          variant="ghost"
+          onClick={() => {
+            setBefore(preferences);
+            setPreferences(DEFAULT_PREFERENCES);
+          }}
+        >
           {t("settingsReset")}
         </Button>
+        {before ? (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setPreferences(before);
+              setBefore(null);
+            }}
+          >
+            {t("undo")}
+          </Button>
+        ) : null}
       </div>
     </Section>
   );
@@ -219,7 +263,7 @@ function AiSettings() {
               role="tab"
               aria-selected={d.custom === custom}
               onClick={() => llm.toggleCustom(custom)}
-              className={`rounded-lg px-3 py-1 font-medium ${d.custom === custom ? "bg-white shadow-sm dark:bg-stone-950" : "text-muted"}`}
+              className={`rounded-lg px-3 py-1 font-medium ${d.custom === custom ? "bg-white shadow-sm dark:bg-stone-950" : "text-soft"}`}
             >
               {custom ? t("aiCustom") : t("aiProvider")}
             </button>

@@ -31,22 +31,28 @@ function message(err: unknown): string {
 function PhotoButton({
   label,
   busy,
+  library = false,
   onFile,
 }: {
   label: string;
   busy: boolean;
+  /** A photo already taken; otherwise a phone opens its camera. */
+  library?: boolean;
   onFile: (f: File) => void;
 }) {
+  const tone = library
+    ? "border border-stone-300 hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800"
+    : "bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-500 dark:text-stone-950";
   return (
     <label
-      className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-800 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-500 dark:bg-brand-500 dark:text-stone-950 ${busy ? "pointer-events-none opacity-60" : ""}`}
+      className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-500 ${tone} ${busy ? "pointer-events-none opacity-60" : ""}`}
     >
-      <Icon name="camera" className="size-4" />
+      <Icon name={library ? "image" : "camera"} className="size-4" />
       {label}
       <input
         type="file"
         accept="image/*"
-        capture="environment"
+        {...(library ? {} : { capture: "environment" as const })}
         className="sr-only"
         disabled={busy}
         onChange={(e) => {
@@ -88,29 +94,37 @@ export function LabelReader({
       </p>
     );
   }
+  async function read(file: File) {
+    if (!settings) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const image = await preparePhoto(file);
+      onProduct(
+        cosmetic
+          ? productFromCosmeticLabel(await readCosmeticLabel({ settings }, image), cosmetic)
+          : productFromLabel(await readLabel({ settings }, image, lang), code, base),
+      );
+    } catch (err) {
+      setError(t("aiError", { message: message(err) }));
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <div className="grid gap-2">
       <p className="text-sm text-soft">{prompt}</p>
-      <div>
+      <div className="flex flex-wrap gap-2">
         <PhotoButton
           label={busy ? t("aiReading") : cosmetic ? t("aiInci") : t("aiLabel")}
           busy={busy}
-          onFile={async (file) => {
-            setBusy(true);
-            setError(null);
-            try {
-              const image = await preparePhoto(file);
-              onProduct(
-                cosmetic
-                  ? productFromCosmeticLabel(await readCosmeticLabel({ settings }, image), cosmetic)
-                  : productFromLabel(await readLabel({ settings }, image, lang), code, base),
-              );
-            } catch (err) {
-              setError(t("aiError", { message: message(err) }));
-            } finally {
-              setBusy(false);
-            }
-          }}
+          onFile={(file) => void read(file)}
+        />
+        <PhotoButton
+          label={t("aiFromLibrary")}
+          busy={busy}
+          library
+          onFile={(file) => void read(file)}
         />
       </div>
       {error ? <Notice tone="error">{error}</Notice> : null}

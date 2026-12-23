@@ -16,12 +16,13 @@ import { type HistoryItem, history as readHistory } from "../data/db";
 import {
   detectLang,
   detectRegion,
+  LANGS,
   type Lang,
   type Region,
   type Translate,
   translator,
 } from "../i18n";
-import { DEFAULT_PREFERENCES, type Preferences } from "../score/match";
+import { DEFAULT_PREFERENCES, IMPORTANCES, type Preferences } from "../score/match";
 import { readItem, writeItem } from "./storage";
 
 const KEY = "goodscan-prefs";
@@ -32,10 +33,19 @@ interface Stored {
   preferences?: Preferences;
 }
 
+/** What was saved; a value this version does not know is left out, it would stop every page. */
 function readStored(): Stored {
   try {
-    const stored = JSON.parse(readItem(KEY) ?? "{}") as Stored | null;
-    return stored && typeof stored === "object" ? stored : {};
+    const { lang, region, preferences } = (JSON.parse(readItem(KEY) ?? "{}") ?? {}) as Stored;
+    const stored: Stored = {};
+    if (lang && Object.hasOwn(LANGS, lang)) stored.lang = lang;
+    if (region === "us" || region === "eu" || region === "auto") stored.region = region;
+    if (preferences && typeof preferences === "object" && !Array.isArray(preferences)) {
+      stored.preferences = Object.fromEntries(
+        Object.entries(preferences).filter(([, v]) => IMPORTANCES.includes(v)),
+      );
+    }
+    return stored;
   } catch {
     return {};
   }
@@ -93,13 +103,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const preferences = stored.preferences ?? DEFAULT_PREFERENCES;
 
   const update = useCallback((patch: Stored) => {
-    setStored(({ stored: s }) => {
-      const next: Stored = { ...s, ...patch };
+    setStored(({ stored: s, persisted: kept }) => {
+      // On top of what is saved now: another tab may have changed the rest.
+      const next: Stored = { ...(kept ? readStored() : s), ...patch };
       for (const k of Object.keys(next) as (keyof Stored)[])
         if (next[k] === undefined) delete next[k];
       // A full storage keeps the change for this page only, and the settings say so.
       return { stored: next, persisted: writeItem(KEY, JSON.stringify(next)) };
     });
+  }, []);
+
+  // Changed in another tab: the same preferences here.
+  useEffect(() => {
+    const on = (e: StorageEvent) => {
+      if (e.key === KEY) setStored({ stored: readStored(), persisted: true });
+    };
+    window.addEventListener("storage", on);
+    return () => window.removeEventListener("storage", on);
   }, []);
 
   const refreshHistory = useCallback(async () => {

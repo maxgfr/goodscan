@@ -214,6 +214,12 @@ describe("AI", () => {
     expect(p.nutriments.salt).toBe(0.3);
   });
 
+  test("the allergens read on the label are never dropped", () => {
+    const raw = { code: "1", product_name: "X", allergens_tags: ["en:milk", "en:nuts"] };
+    const p = productFromLabel(label, "1", normalize(raw, "off", "en"));
+    expect(p.allergens).toEqual(["en:milk", "en:nuts", "en:gluten"]);
+  });
+
   test("search mode: the provider's web search goes with the question, its pages come back", async () => {
     const p = normalize(RAW.nutellaFr, "off", "fr");
     const facts = productFacts(p, scoreProduct(p), null);
