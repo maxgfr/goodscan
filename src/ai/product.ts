@@ -290,6 +290,7 @@ export function productFromLabel(label: LabelAnswer, code: string, base?: Produc
   } else {
     if (!base.ingredients && label.ingredients) product.ingredients = label.ingredients;
     if (!base.nova && label.nova) product.nova = label.nova as 1 | 2 | 3 | 4;
+    if (!base.servingGrams && label.servingGrams) product.servingGrams = label.servingGrams;
     // Never fewer additives or allergens than the label says.
     product.additives = [...new Set([...base.additives, ...additives])];
     product.allergens = [...new Set([...base.allergens, ...label.allergens.map(tag)])];

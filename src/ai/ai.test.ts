@@ -5,6 +5,7 @@ import { RAW } from "../data/fixtures";
 import { normalize } from "../data/off";
 import { DEFAULT_PREFERENCES, matchProduct } from "../score/match";
 import { scoreProduct } from "../score/score";
+import { fopBox } from "../score/us";
 import { AiError } from "./call";
 import {
   additiveFacts,
@@ -213,6 +214,20 @@ describe("AI", () => {
     expect(p.source).toBe("off");
     expect(p.nutriments.sugars).toBe(10);
     expect(p.nutriments.salt).toBe(0.3);
+  });
+
+  test("the serving read on the label is the one the US box rates, unless the database has one", () => {
+    const raw = { code: "1", product_name: "X", nutriments: { "added-sugars_100g": 12 } };
+    const read = { ...label, servingGrams: 20 };
+    const p = productFromLabel(read, "1", normalize(raw, "off", "en"));
+    const box = fopBox(p);
+    expect(box).toMatchObject({ per: "serving", grams: 20 });
+    expect(box?.chips.find((c) => c.nutrient === "addedSugars")).toMatchObject({
+      dv: 5,
+      level: "low",
+    });
+    const known = normalize({ ...raw, serving_quantity: 30 }, "off", "en");
+    expect(productFromLabel(read, "1", known).servingGrams).toBe(30);
   });
 
   test("the additives read on the label join the database's, and count", () => {
