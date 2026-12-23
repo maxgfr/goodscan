@@ -140,6 +140,16 @@ describe("ingredient score", () => {
     expect(s.reasons).toEqual([{ key: "ingredientsMissing" }]);
   });
 
+  test("a list with no ingredient in it is no list, unless the tags say more", () => {
+    for (const text of ["Ingredients:", "INCI : 1, 2.", " , ; "]) {
+      const s = scoreCosmetic(withList(text));
+      expect(s).toMatchObject({ value: null, verdict: "unknown" });
+      expect(s.reasons).toEqual([{ key: "ingredientsMissing" }]);
+    }
+    const tagged = { ...withList("Ingredients:"), ingredientTags: ["en:water", "en:glycerin"] };
+    expect(scoreCosmetic(tagged).reasons[0]).toEqual({ key: "ingredientsChecked", count: 2 });
+  });
+
   test("nothing of concern: 100", () => {
     const s = scoreCosmetic(withList("Aqua, Glycerin, Cetearyl Alcohol"));
     expect(s.value).toBe(100);

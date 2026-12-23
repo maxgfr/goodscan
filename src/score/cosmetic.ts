@@ -198,7 +198,10 @@ export function countedCategory(i: CosmeticIngredient): CosmeticCategory {
 
 export function scoreCosmetic(p: Product): Score {
   const tags = p.ingredientTags ?? [];
-  if (!p.ingredients && !tags.length) {
+  const count = (p.ingredients ? ingredientCount(p.ingredients) : 0) || tags.length;
+  const found = findConcerns(p.ingredients, tags);
+  // A list with no ingredient in it ("Ingredients:") says as little as none.
+  if (!count && !found.length) {
     return {
       value: null,
       verdict: "unknown",
@@ -206,8 +209,7 @@ export function scoreCosmetic(p: Product): Score {
       additives: [],
     };
   }
-  const count = p.ingredients ? ingredientCount(p.ingredients) : tags.length;
-  const flags: CosmeticFlag[] = findConcerns(p.ingredients, tags)
+  const flags: CosmeticFlag[] = found
     .map((ingredient) => ({ ingredient, category: countedCategory(ingredient) }))
     .filter((f) => POINTS[f.category] > 0)
     .sort((a, b) => POINTS[b.category] - POINTS[a.category]);
