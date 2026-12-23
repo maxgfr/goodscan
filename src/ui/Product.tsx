@@ -105,33 +105,40 @@ export function ProductPage({ code, db }: { code: string; db?: Source }) {
         </div>
       );
     }
-    case "missing":
+    case "missing": {
+      const wrongDigit = mistyped(code);
       return (
         <div className="grid gap-4">
           <BackLink />
-          <Section title={t("notFoundTitle")}>
-            {mistyped(code) ? (
+          <Section title={t(wrongDigit ? "notFoundDigitsTitle" : "notFoundTitle")}>
+            {wrongDigit ? (
               <div className="mb-4">
                 <Notice tone="warn">{t("notFoundDigits", { code })}</Notice>
               </div>
-            ) : null}
-            <p className="mb-4 text-sm text-soft">{t("notFoundBody", { code })}</p>
-            <div className="mb-4">
-              <WebFinder code={code} onProduct={applyLabel} />
-            </div>
+            ) : (
+              <>
+                <p className="mb-4 text-sm text-soft">{t("notFoundBody", { code })}</p>
+                <div className="mb-4">
+                  <WebFinder code={code} onProduct={applyLabel} />
+                </div>
+              </>
+            )}
             <LabelReader code={code} onProduct={applyLabel} prompt={t("aiLabelBody")} />
-            <a
-              className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 underline dark:text-brand-400"
-              href={`${ADD_PRODUCT_URL}?type=search_or_add&code=${code}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {t("notFoundAdd")}
-              <Icon name="external" className="size-3.5" />
-            </a>
+            {wrongDigit ? null : (
+              <a
+                className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 underline dark:text-brand-400"
+                href={`${ADD_PRODUCT_URL}?type=search_or_add&code=${code}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t("notFoundAdd")}
+                <Icon name="external" className="size-3.5" />
+              </a>
+            )}
           </Section>
         </div>
       );
+    }
     case "found":
       return <ProductView product={state.product} offline={state.offline} onLabel={applyLabel} />;
   }

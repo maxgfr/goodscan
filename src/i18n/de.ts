@@ -383,6 +383,7 @@ export const de: Messages = {
     "Nicht ausgeführt: Der Speicher dieser Seite ist im Browser blockiert oder belegt. Andere Tabs der Seite schließen und erneut versuchen.",
   settingsEraseYes: "Ja, alles löschen",
   allergensUnknown: "Unbekannt: Die Zutatenliste fehlt. Bitte die Packung prüfen.",
+  notFoundDigitsTitle: "Barcode prüfen",
   notFoundDigits:
     "{code} kann kein Barcode sein: Eine Ziffer ist falsch. Bitte mit der Packung vergleichen.",
   aiFromLibrary: "Aus deinen Fotos",

@@ -1315,8 +1315,13 @@ test("a mistyped barcode is told from a product nobody has added", async ({ page
   await offline(page, []);
   await lookUp(page, "4008400402223");
   await expect(page.getByText(/one of its digits is wrong/)).toBeVisible();
+  // Nothing to add under a number that no product can have.
+  await expect(page.getByRole("heading", { name: "Check the barcode" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Not in Open Food Facts yet" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Add it to Open Food Facts" })).toHaveCount(0);
   await lookUp(page, "1234567890128");
   await expect(page.getByText(/No open database knows the barcode 1234567890128/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add it to Open Food Facts" })).toBeVisible();
   await expect(page.getByText(/one of its digits is wrong/)).toHaveCount(0);
 });
 

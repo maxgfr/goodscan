@@ -382,6 +382,7 @@ export const fr: Messages = {
     "Échec : le stockage de ce site est bloqué ou occupé dans votre navigateur. Fermez ses autres onglets et réessayez.",
   settingsEraseYes: "Oui, tout effacer",
   allergensUnknown: "Inconnus : la liste des ingrédients manque. Vérifiez l'emballage.",
+  notFoundDigitsTitle: "Vérifiez le code-barres",
   notFoundDigits:
     "{code} ne peut pas être un code-barres : un de ses chiffres est faux. Comparez avec l'emballage.",
   aiFromLibrary: "Depuis vos photos",
