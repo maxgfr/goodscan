@@ -3,7 +3,14 @@ import { useEffect, useState } from "react";
 import { cacheProduct } from "../data/db";
 import { DATABASES } from "../data/off";
 import type { Product, Source } from "../data/product";
-import { SearchError, type SearchHit, searchProducts, withMore } from "../data/search";
+import {
+  noResults,
+  type Results,
+  SearchError,
+  searchNext,
+  searchProducts,
+  withPages,
+} from "../data/search";
 import { WebFinder } from "./Ai";
 import { Button, Icon, Notice, PageTitle } from "./kit";
 import { ProductView } from "./Product";
@@ -22,18 +29,7 @@ const GRADE_TONE: Record<string, string> = {
 
 type State =
   | { status: "loading" }
-  | {
-      status: "done";
-      hits: SearchHit[];
-      count: number;
-      counts: Partial<Record<Source, number>>;
-      page: number;
-      /** The databases with a next page. */
-      next: Source[];
-      /** The databases that did not answer. */
-      failed: Source[];
-      more: boolean;
-    }
+  | (Results & { status: "done"; more: boolean })
   | { status: "error"; kind: SearchError["kind"] };
 
 /** Results already shown, this session: Back from a product asks the databases nothing again. */
@@ -77,13 +73,12 @@ export function Search({ q }: { q: string }) {
     searchProducts(q, { lang, signal: ctrl.signal })
       .then((r) => {
         const done = {
+          ...withPages(
+            noResults(),
+            DATABASES.map((d) => d.source),
+            [r],
+          ),
           status: "done" as const,
-          hits: r.hits,
-          count: r.count,
-          counts: r.counts,
-          page: r.page,
-          next: withMore(r),
-          failed: r.failed,
           more: false,
         };
         if (!r.failed.length) shown.set(key, done);
@@ -100,35 +95,33 @@ export function Search({ q }: { q: string }) {
     <button
       type="button"
       className="ml-1 font-semibold underline"
-      onClick={() => setAttempt((n) => n + 1)}
+      disabled={state.status === "done" && state.more}
+      // What is shown stays: only the databases that did not answer are asked again.
+      onClick={() => (state.status === "done" ? void more(state.failed) : setAttempt((n) => n + 1))}
     >
       {t("aiRetry")}
     </button>
   );
 
-  async function more() {
+  async function more(asked: Source[]) {
     if (state.status !== "done") return;
     setState({ ...state, more: true });
-    try {
-      const next = await searchProducts(q, {
-        lang,
-        page: state.page + 1,
-        sources: state.next,
-      });
-      const seen = new Set(state.hits.map((h) => h.code));
-      const done = {
-        ...state,
-        hits: [...state.hits, ...next.hits.filter((h) => !seen.has(h.code))],
-        page: next.page,
-        next: withMore(next),
-        more: false,
-      };
-      if (!state.failed.length) shown.set(key, done);
-      setState(done);
-    } catch {
-      setState({ ...state, failed: state.next, more: false });
-    }
+    const done = {
+      ...(await searchNext(q, state, asked, { lang })),
+      status: "done" as const,
+      more: false,
+    };
+    if (!done.failed.length) shown.set(key, done);
+    setState(done);
   }
+
+  const count =
+    state.status === "done" ? Object.values(state.counts).reduce((n, c) => n + c, 0) : 0;
+  // The databases that failed have their own "retry".
+  const nextAsked =
+    state.status === "done"
+      ? (Object.keys(state.next) as Source[]).filter((s) => !state.failed.includes(s))
+      : [];
 
   const fmt = new Intl.NumberFormat(lang);
   const web = (
@@ -153,11 +146,7 @@ export function Search({ q }: { q: string }) {
       </a>
       <PageTitle
         title={t("searchTitle", { q })}
-        subtitle={
-          state.status === "done" && state.count
-            ? t("searchCount", { count: fmt.format(state.count) })
-            : undefined
-        }
+        subtitle={count ? t("searchCount", { count: fmt.format(count) }) : undefined}
       />
 
       {state.status === "loading" ? (
@@ -240,9 +229,9 @@ export function Search({ q }: { q: string }) {
               </li>
             ))}
           </ul>
-          {state.next.length ? (
+          {nextAsked.length ? (
             <div className="mt-4 flex justify-center">
-              <Button variant="secondary" busy={state.more} onClick={() => void more()}>
+              <Button variant="secondary" busy={state.more} onClick={() => void more(nextAsked)}>
                 {t("searchMore")}
               </Button>
             </div>

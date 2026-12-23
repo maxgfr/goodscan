@@ -721,6 +721,39 @@ test.describe("name search", () => {
     expect(errors).toEqual([]);
   });
 
+  test("a database down on the next page: named, then asked again for it", async ({ page }) => {
+    await offline(page, []);
+    let down = false;
+    await page.route(/\/cgi\/search\.pl/, (route) => {
+      const url = new URL(route.request().url());
+      const db = ["world.openfoodfacts.org", "world.openbeautyfacts.org"].indexOf(url.host);
+      const n = Number(url.searchParams.get("page"));
+      if (db < 0) return route.fulfill({ headers: cors, json: { count: 0, products: [] } });
+      if (db === 1 && down) return route.fulfill({ status: 503, headers: cors, body: "" });
+      return route.fulfill({
+        headers: cors,
+        json: {
+          count: 40,
+          products: Array.from({ length: 20 }, (_, i) => ({
+            code: String(20_000_000 + db * 1000 + n * 100 + i),
+            product_name: `Hit ${db} ${n} ${i}`,
+          })),
+        },
+      });
+    });
+    await page.goto("./#/search?q=nutella");
+    const results = page.getByTestId("search-results").getByRole("link");
+    await expect(results).toHaveCount(40);
+    down = true;
+    await page.getByRole("button", { name: "More results" }).click();
+    await expect(results).toHaveCount(60);
+    await expect(page.getByText(/^Open Beauty Facts did not answer/)).toBeVisible();
+    down = false;
+    await page.getByRole("button", { name: "Retry" }).click();
+    await expect(results).toHaveCount(80);
+    await expect(page.getByText(/did not answer/)).toHaveCount(0);
+  });
+
   test("every database down: say so", async ({ page }) => {
     const errors: string[] = [];
     await offline(page, errors);

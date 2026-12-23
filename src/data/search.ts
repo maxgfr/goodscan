@@ -231,3 +231,60 @@ export function withMore(page: SearchPage): Source[] {
     .filter(([, count]) => page.page * PAGE_SIZE < count)
     .map(([source]) => source);
 }
+
+/** What several pages gave, each database at its own page. */
+export interface Results {
+  hits: SearchHit[];
+  /** Matches per database that answered. */
+  counts: SearchPage["counts"];
+  /** The page to ask each database next, when it has one or did not answer. */
+  next: Partial<Record<Source, number>>;
+  /** The databases that did not answer when last asked. */
+  failed: Source[];
+}
+
+export const noResults = (): Results => ({ hits: [], counts: {}, next: {}, failed: [] });
+
+/** `so` with the next page of the databases asked; one that fails is named, to be asked again. */
+export function withPages(so: Results, asked: Source[], pages: SearchPage[]): Results {
+  const counts = { ...so.counts };
+  const next = { ...so.next };
+  const answered = new Set<Source>();
+  for (const page of pages) {
+    for (const [source, count] of Object.entries(page.counts) as [Source, number][]) {
+      answered.add(source);
+      counts[source] = count;
+      delete next[source];
+    }
+    for (const source of withMore(page)) next[source] = page.page + 1;
+  }
+  const failed = asked.filter((s) => !answered.has(s));
+  for (const source of failed) next[source] ??= 1;
+  const seen = new Set(so.hits.map((h) => h.code));
+  return {
+    hits: [...so.hits, ...interleave(pages.map((p) => p.hits)).filter((h) => !seen.has(h.code))],
+    counts,
+    next,
+    failed: [...so.failed.filter((s) => !asked.includes(s)), ...failed],
+  };
+}
+
+/** Asks these databases for their next page, whichever it is for each. */
+export async function searchNext(
+  q: string,
+  so: Results,
+  asked: Source[],
+  opts: Omit<SearchOptions, "page" | "sources">,
+): Promise<Results> {
+  const pageOf = (source: Source) => so.next[source] ?? 1;
+  const settled = await Promise.allSettled(
+    [...new Set(asked.map(pageOf))].map((page) =>
+      searchProducts(q, { ...opts, page, sources: asked.filter((s) => pageOf(s) === page) }),
+    ),
+  );
+  return withPages(
+    so,
+    asked,
+    settled.flatMap((s) => (s.status === "fulfilled" ? [s.value] : [])),
+  );
+}

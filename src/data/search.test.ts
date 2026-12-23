@@ -4,11 +4,14 @@ import { RateLimiter } from "./off";
 import {
   interleave,
   type Limiters,
+  noResults,
   PAGE_SIZE,
   searchLimiters,
+  searchNext,
   searchProducts,
   toHit,
   withMore,
+  withPages,
 } from "./search";
 
 type Answers = Partial<Record<"off" | "obf" | "opff" | "opf", () => Response | Promise<Response>>>;
@@ -211,6 +214,31 @@ describe("name search", () => {
       retryDelays: [0, 0],
     });
     expect(tight.asked.filter((a) => a.url.host === HOSTS.off)).toHaveLength(2);
+  });
+
+  test("a database that fails on a later page is named, and asked for that page again", async () => {
+    let down = false;
+    const page = (prefix: string) => products(prefix, PAGE_SIZE, PAGE_SIZE * 2);
+    const { f, asked } = databases({
+      off: () => page("1")(),
+      obf: () => (down ? json({}, 503) : page("2")()),
+    });
+    const opts = { lang: "en", fetch: f, ...fresh() };
+    const first = withPages(noResults(), ["off", "obf"], [await searchProducts("x", opts)]);
+    expect(first).toMatchObject({ next: { off: 2, obf: 2 }, failed: [] });
+
+    down = true;
+    const partial = await searchNext("x", first, ["off", "obf"], opts);
+    expect(partial).toMatchObject({ next: { obf: 2 }, failed: ["obf"] });
+    expect(partial.next.off).toBeUndefined();
+
+    down = false;
+    asked.length = 0;
+    const whole = await searchNext("x", partial, partial.failed, opts);
+    expect(whole).toMatchObject({ next: {}, failed: [] });
+    expect(asked.map((a) => [a.url.host, a.url.searchParams.get("page")])).toEqual([
+      [HOSTS.obf, "2"],
+    ]);
   });
 
   test("empty terms ask nothing; when all fail, failures are told apart", async () => {
