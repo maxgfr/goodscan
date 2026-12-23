@@ -74,13 +74,11 @@ export function History() {
   const [removed, setRemoved] = useState<HistoryItem[]>([]);
   const [failed, setFailed] = useState(false);
 
-  async function change(work: Promise<void>, gone: HistoryItem[]) {
-    const done = await work.then(
-      () => true,
-      () => false,
-    );
-    setFailed(!done);
-    if (done) setRemoved(gone);
+  /** `work` resolves with what it removed, to offer it back. */
+  async function change(work: Promise<HistoryItem[]>) {
+    const gone = await work.catch(() => null);
+    setFailed(!gone);
+    if (gone) setRemoved(gone);
     await refreshHistory();
   }
 
@@ -96,7 +94,10 @@ export function History() {
           <Notice>
             <span className="flex items-center justify-between gap-3">
               {t("historyRemoved")}
-              <Button variant="ghost" onClick={() => void change(restoreHistory(removed), [])}>
+              <Button
+                variant="ghost"
+                onClick={() => void change(restoreHistory(removed).then(() => []))}
+              >
                 {t("undo")}
               </Button>
             </span>
@@ -105,16 +106,9 @@ export function History() {
       ) : null}
       {history.length ? (
         <>
-          <HistoryList
-            items={history}
-            onRemove={(item) => void change(removeHistory(item.code), [item])}
-          />
+          <HistoryList items={history} onRemove={(item) => void change(removeHistory(item.code))} />
           <div className="mt-4">
-            <Button
-              variant="danger"
-              icon="trash"
-              onClick={() => void change(clearHistory(), history)}
-            >
+            <Button variant="danger" icon="trash" onClick={() => void change(clearHistory())}>
               {t("historyClear")}
             </Button>
           </div>

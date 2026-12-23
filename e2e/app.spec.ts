@@ -1021,6 +1021,29 @@ test("the history comes back after a wrong tap, and erasing everything asks firs
   await expect(items).toHaveCount(0);
 });
 
+test("undoing 'Clear history' brings back what another tab scanned too", async ({
+  page,
+  context,
+}) => {
+  await offline(page, []);
+  await lookUp(page, "4008400402222");
+  await expect(page.getByTestId("product-name")).toHaveText("Nutella");
+  await page.goto("./#/history");
+  const items = page.getByRole("main").getByRole("listitem");
+  await expect(items).toHaveCount(1);
+  const other = await context.newPage();
+  await offline(other, []);
+  await lookUp(other, "3274080005003");
+  await expect(other.getByTestId("verdict")).toHaveText("Excellent");
+
+  await page.getByRole("button", { name: "Clear history" }).click();
+  await expect(items).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(items).toHaveCount(2);
+  await page.reload();
+  await expect(items).toHaveCount(2);
+});
+
 test("preferences reset by mistake come back", async ({ page }) => {
   await offline(page, []);
   await page.goto("./#/settings");

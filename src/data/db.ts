@@ -93,18 +93,30 @@ export async function history(): Promise<HistoryItem[]> {
   return items.reverse();
 }
 
-/** Puts back what was just removed, as it was. */
+/** Puts back what was just removed, as it was; a product scanned again since keeps its new scan. */
 export async function restoreHistory(items: HistoryItem[]) {
   const tx = (await open()).transaction("history", "readwrite");
-  await Promise.all([...items.map((item) => tx.store.put(item)), tx.done]);
+  const back = items.map(async (item) => {
+    const now = await tx.store.get(item.code);
+    if (!now || now.scannedAt < item.scannedAt) await tx.store.put(item);
+  });
+  await Promise.all([...back, tx.done]);
 }
 
-export async function removeHistory(code: string) {
-  await (await open()).delete("history", code);
+/** Resolves with what was removed: another tab may have scanned it again since the list was shown. */
+export async function removeHistory(code: string): Promise<HistoryItem[]> {
+  const tx = (await open()).transaction("history", "readwrite");
+  const item = await tx.store.get(code);
+  await Promise.all([tx.store.delete(code), tx.done]);
+  return item ? [item] : [];
 }
 
-export async function clearHistory() {
-  await (await open()).clear("history");
+/** Resolves with all that was removed, the scans of another tab included. */
+export async function clearHistory(): Promise<HistoryItem[]> {
+  const tx = (await open()).transaction("history", "readwrite");
+  const items = await tx.store.getAll();
+  await Promise.all([tx.store.clear(), tx.done]);
+  return items;
 }
 
 export async function clearAll() {
