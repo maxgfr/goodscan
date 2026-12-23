@@ -293,7 +293,7 @@ goodscan is a guide, not medical advice; data can be wrong or out of date.
 ## Privacy
 
 - History, cached products and preferences stay in your browser (IndexedDB, localStorage). One
-  button erases them.
+  button erases them, with the AI model and its key.
 - Every project page of maxgfr.github.io shares one browser storage: everything goodscan keeps is
   named after it, and when another site has filled that storage, the settings say a change is
   kept for this page only instead of "Saved".

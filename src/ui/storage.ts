@@ -19,3 +19,14 @@ export function writeItem(key: string, value: string): boolean {
     return false;
   }
 }
+
+export function removeItem(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Blocked: then nothing was kept.
+  }
+}
+
+/** The "search the web" switch of the AI panel. */
+export const WEB_KEY = "goodscan-ai-web-search";

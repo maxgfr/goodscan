@@ -11,8 +11,8 @@ import {
   useState,
 } from "react";
 import { canSearchWeb } from "../ai/call";
-import { llm, loadLlmSettings, savedSettings } from "../ai/settings";
-import { type HistoryItem, history as readHistory } from "../data/db";
+import { LLM_KEY, llm, loadLlmSettings, savedSettings } from "../ai/settings";
+import { clearAll, type HistoryItem, history as readHistory } from "../data/db";
 import {
   detectLang,
   detectRegion,
@@ -23,7 +23,7 @@ import {
   translator,
 } from "../i18n";
 import { DEFAULT_PREFERENCES, IMPORTANCES, type Preferences } from "../score/match";
-import { readItem, writeItem } from "./storage";
+import { readItem, removeItem, WEB_KEY, writeItem } from "./storage";
 
 const KEY = "goodscan-prefs";
 
@@ -70,6 +70,8 @@ interface App {
   webSearch: boolean | null;
   history: HistoryItem[];
   refreshHistory(): Promise<void>;
+  /** Everything this site keeps in this browser: history, products, preferences, the AI model and its key. */
+  eraseAll(): Promise<void>;
 }
 
 const Ctx = createContext<App | null>(null);
@@ -113,10 +115,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  // Changed in another tab: the same preferences here.
+  // Changed or erased in another tab: the same here.
   useEffect(() => {
     const on = (e: StorageEvent) => {
       if (e.key === KEY) setStored({ stored: readStored(), persisted: true });
+      if (e.key === LLM_KEY && e.newValue === null) void llm.clear();
     };
     window.addEventListener("storage", on);
     return () => window.removeEventListener("storage", on);
@@ -125,6 +128,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const refreshHistory = useCallback(async () => {
     setHistory(await readHistory().catch(() => []));
   }, []);
+
+  const eraseAll = useCallback(async () => {
+    try {
+      await clearAll();
+      for (const key of [KEY, WEB_KEY]) removeItem(key);
+      setStored({ stored: {}, persisted: true });
+      await llm.clear();
+    } finally {
+      await refreshHistory();
+    }
+  }, [refreshHistory]);
 
   useEffect(() => {
     // Start even if a store never answers (another tab holding it): the views cope with nothing.
@@ -155,6 +169,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       webSearch,
       history,
       refreshHistory,
+      eraseAll,
     }),
     [
       ready,
@@ -168,6 +183,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       webSearch,
       history,
       refreshHistory,
+      eraseAll,
       update,
     ],
   );

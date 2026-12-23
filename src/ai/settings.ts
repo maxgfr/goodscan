@@ -19,12 +19,15 @@ import {
   validateEndpoint,
 } from "llm-connect";
 
+/** Where llm-connect keeps the provider and the model, and the key when it is not remembered. */
+export const LLM_KEY = "goodscan-ai-settings";
+
 export const llm = createLlmSettingsStore({
   catalog: liveCatalog({
     fallbackUrl: "./models.json",
     required: ["openai", "anthropic", "google"],
   }),
-  storage: secureStorage({ prefsKey: "goodscan-ai-settings", dbName: "goodscan-secrets" }),
+  storage: secureStorage({ prefsKey: LLM_KEY, dbName: "goodscan-secrets" }),
 });
 
 let loaded: Promise<unknown> | null = null;

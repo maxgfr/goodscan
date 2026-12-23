@@ -20,7 +20,7 @@ import type { AdditiveInfo, Score } from "../score/score";
 import { Button, Icon, Notice } from "./kit";
 import { href } from "./router";
 import { useApp } from "./state";
-import { readItem, writeItem } from "./storage";
+import { readItem, WEB_KEY, writeItem } from "./storage";
 
 function message(err: unknown): string {
   if (err instanceof AiError) return err.message;
@@ -220,8 +220,6 @@ export function WebFinder({
     </div>
   );
 }
-
-const WEB_KEY = "goodscan-ai-web-search";
 
 /** The "search the web" switch, remembered, and whether the model can search at all. */
 function useWebMode() {

@@ -119,7 +119,12 @@ export async function clearHistory(): Promise<HistoryItem[]> {
   return items;
 }
 
+/** This site's own runtime caches (vite.config.ts): the photos say what was scanned. */
+const CACHES = ["goodscan-off-images", "goodscan-alternatives"];
+
 export async function clearAll() {
   const d = await open();
   await Promise.all([d.clear("history"), d.clear("products")]);
+  // By name, never all of them: the other sites of this origin have theirs next to these.
+  if ("caches" in globalThis) await Promise.all(CACHES.map((name) => caches.delete(name)));
 }

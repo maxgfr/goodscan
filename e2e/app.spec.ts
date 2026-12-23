@@ -1044,6 +1044,46 @@ test("undoing 'Clear history' brings back what another tab scanned too", async (
   await expect(items).toHaveCount(2);
 });
 
+test("erasing everything forgets the preferences and the model, and nothing of another site", async ({
+  page,
+  context,
+}) => {
+  await offline(page, []);
+  await connectModel(page);
+  await page.getByLabel(/^API key/).fill("local-secret-123456");
+  await page.getByLabel(/^Remember the key/).check();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  await page.locator("summary", { hasText: "Allergens" }).click();
+  await page.getByLabel("Without gluten").selectOption("mandatory");
+  await page.getByLabel("Region").selectOption("eu");
+  await page.evaluate(async () => {
+    localStorage.setItem("other-site", "theirs");
+    for (const name of ["other-site-images", "goodscan-off-images"])
+      await (await caches.open(name)).put("https://example.com/x.jpg", new Response("x"));
+  });
+  const other = await context.newPage();
+  await offline(other, []);
+  await other.goto("./#/settings");
+  await expect(other.getByLabel("Region")).toHaveValue("eu");
+
+  await page.getByRole("button", { name: "Erase everything" }).click();
+  await page.getByRole("button", { name: "Yes, erase everything" }).click();
+  await expect(page.getByText("Erased.")).toBeVisible();
+  await expect(other.getByLabel("Region")).toHaveValue("auto");
+  await page.reload();
+  await expect(page.getByLabel("Region")).toHaveValue("auto");
+  await page.locator("summary", { hasText: "Allergens" }).click();
+  await expect(page.getByLabel("Without gluten")).toHaveValue("not_important");
+  const left = await page.evaluate(async () => ({
+    keys: Object.keys(localStorage).filter((key) => /^(goodscan|other)-/.test(key)),
+    caches: (await caches.keys()).filter((name) => /images/.test(name)),
+  }));
+  expect(left).toEqual({ keys: ["other-site"], caches: ["other-site-images"] });
+  await lookUp(page, "4008400402222");
+  await expect(page.getByRole("link", { name: "Connect a model", exact: true })).toBeVisible();
+});
+
 test("preferences reset by mistake come back", async ({ page }) => {
   await offline(page, []);
   await page.goto("./#/settings");

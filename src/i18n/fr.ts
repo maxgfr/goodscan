@@ -304,7 +304,8 @@ export const fr: Messages = {
   settingsAiNote:
     "Apportez votre modèle : OpenAI, Anthropic, Gemini, Mistral, OpenRouter, ou un serveur local (Ollama, LM Studio). La clé reste sur cet appareil, chiffrée.",
   settingsData: "Vos données",
-  settingsDataNote: "L'historique et les produits en cache restent dans ce navigateur.",
+  settingsDataNote:
+    "L'historique, les produits en cache et les préférences restent dans ce navigateur. Tout effacer oublie aussi le modèle d'IA et sa clé.",
   settingsErase: "Tout effacer",
   settingsErased: "Effacé.",
 

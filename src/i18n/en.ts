@@ -295,7 +295,8 @@ export const en = {
   settingsAiNote:
     "Bring your own model: OpenAI, Anthropic, Gemini, Mistral, OpenRouter, or a local server (Ollama, LM Studio). The key stays on this device, encrypted.",
   settingsData: "Your data",
-  settingsDataNote: "History and cached products live in this browser only.",
+  settingsDataNote:
+    "History, cached products and preferences live in this browser only. Erasing everything also forgets the AI model and its key.",
   settingsErase: "Erase everything",
   settingsErased: "Erased.",
 

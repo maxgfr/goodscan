@@ -3,7 +3,6 @@ import { ENDPOINT_PRESETS } from "llm-connect";
 import { useLlmSettings } from "llm-connect/react";
 import { useEffect, useState } from "react";
 import { llm, proxySettings } from "../ai/settings";
-import { clearAll } from "../data/db";
 import { detectLang, detectRegion, LANGS, type Lang, type MessageKey, type Region } from "../i18n";
 import {
   ATTRIBUTE_GROUPS,
@@ -17,8 +16,7 @@ import { Button, Icon, Notice, PageTitle, Section } from "./kit";
 import { useApp } from "./state";
 
 export function Settings() {
-  const { t, langSetting, setLang, regionSetting, setRegion, refreshHistory, prefsPersisted } =
-    useApp();
+  const { t, langSetting, setLang, regionSetting, setRegion, eraseAll, prefsPersisted } = useApp();
   const [erase, setErase] = useState<"ask" | "done" | "failed" | null>(null);
   return (
     <>
@@ -71,11 +69,10 @@ export function Settings() {
                 <Button
                   variant="danger"
                   onClick={async () => {
-                    const done = await clearAll().then(
+                    const done = await eraseAll().then(
                       () => true,
                       () => false,
                     );
-                    await refreshHistory();
                     setErase(done ? "done" : "failed");
                   }}
                 >

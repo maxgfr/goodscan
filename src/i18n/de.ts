@@ -305,7 +305,8 @@ export const de: Messages = {
   settingsAiNote:
     "Bring dein eigenes Modell mit: OpenAI, Anthropic, Gemini, Mistral, OpenRouter oder ein lokaler Server (Ollama, LM Studio). Der Schlüssel bleibt verschlüsselt auf diesem Gerät.",
   settingsData: "Deine Daten",
-  settingsDataNote: "Verlauf und zwischengespeicherte Produkte bleiben nur in diesem Browser.",
+  settingsDataNote:
+    "Verlauf, zwischengespeicherte Produkte und Vorlieben bleiben nur in diesem Browser. Alles löschen vergisst auch das KI-Modell und seinen Schlüssel.",
   settingsErase: "Alles löschen",
   settingsErased: "Gelöscht.",
 
