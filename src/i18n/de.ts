@@ -368,6 +368,7 @@ export const de: Messages = {
     "US-Nährstoffbox: Tageswerte der FDA und die vorgeschlagene „Nutrition Info“-Box auf der Vorderseite (Niedrig ≤ 5 %, Hoch ≥ 20 %.DV).",
   aboutNotAdvice:
     "goodscan ist eine Orientierung, keine medizinische Beratung. Daten können falsch oder veraltet sein: prüfe die Verpackung.",
+  aboutPage: "Fragen zu goodscan (auf Englisch)",
   aboutCode: "Quellcode (MIT)",
   dataFrom: "Daten: {db} (ODbL)",
   viewOn: "Auf {db} ansehen",

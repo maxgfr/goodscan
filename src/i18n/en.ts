@@ -357,6 +357,7 @@ export const en = {
     "US nutrient box: FDA Daily Values and the proposed front-of-package Nutrition Info box (Low ≤ 5 %, High ≥ 20 % DV).",
   aboutNotAdvice:
     "goodscan is a guide, not medical advice. Data can be wrong or out of date: check the package.",
+  aboutPage: "Questions about goodscan",
   aboutCode: "Source code (MIT)",
   dataFrom: "Data: {db} (ODbL)",
   viewOn: "View on {db}",

@@ -367,6 +367,7 @@ export const fr: Messages = {
     "Encadré nutriments US : valeurs quotidiennes de la FDA et projet d'encadré « Nutrition Info » en face avant (Faible ≤ 5 %, Élevé ≥ 20 %.VQ).",
   aboutNotAdvice:
     "goodscan est un guide, pas un avis médical. Les données peuvent être fausses ou datées : vérifiez l'emballage.",
+  aboutPage: "Questions sur goodscan",
   aboutCode: "Code source (MIT)",
   dataFrom: "Données : {db} (ODbL)",
   viewOn: "Voir sur {db}",

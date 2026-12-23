@@ -33,7 +33,7 @@ export const CSP = [
 const DESCRIPTION =
   "Scan a food barcode and see if it is good for you: a clear 0–100 score from Open Food Facts (Nutri-Score, NOVA, EFSA additive risks), for the US, France, Germany and worldwide. Optional AI with your own model. No account, no server.";
 
-/** The CSP and the page's meta tags, in the build only. */
+/** The CSP and the referrer policy, in the build only. What describes the page is in index.html. */
 function head(): Plugin {
   return {
     name: "head",
@@ -42,9 +42,6 @@ function head(): Plugin {
       const tags = [
         `<meta http-equiv="Content-Security-Policy" content="${CSP}" />`,
         `<meta name="referrer" content="no-referrer" />`,
-        `<meta name="description" content="${DESCRIPTION}" />`,
-        `<meta property="og:title" content="goodscan" />`,
-        `<meta property="og:description" content="${DESCRIPTION}" />`,
       ].join("\n    ");
       const charset = '<meta charset="UTF-8" />';
       return html.replace(charset, `${charset}\n    ${tags}`);
@@ -94,10 +91,13 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,svg,png,ico,wasm,json}"],
         // The better-choice lists are fetched one shard at a time, not installed.
         // move.html brings over the data of the old address: a page of its own, not the app's.
-        globIgnores: ["alternatives/**", "move.html"],
+        // Nor are the pages and the picture made for search engines.
+        globIgnores: ["alternatives/**", "move.html", "about/**", "og.png"],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: "index.html",
-        navigateFallbackDenylist: [/\/move\.html/],
+        navigateFallbackDenylist: [
+          /\/(?:move\.html|about(?:\/|$)|robots\.txt|sitemap\.xml|og\.png)/,
+        ],
         // Named after the app: every project page of the old address shares one Cache Storage.
         runtimeCaching: [
           {

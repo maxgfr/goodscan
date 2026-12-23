@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>About goodscan: how the food and cosmetics score works</title>
+<meta name="description" content="Where the goodscan score comes from, what it says about additives and cosmetic ingredients, which databases it reads, its limits and what stays on your phone.">
+<link rel="canonical" href="https://goodscan.maxgfr.fr/about/">
+<link rel="alternate" hreflang="en" href="https://goodscan.maxgfr.fr/about/">
+<link rel="alternate" hreflang="fr" href="https://goodscan.maxgfr.fr/about/fr/">
+<link rel="alternate" hreflang="x-default" href="https://goodscan.maxgfr.fr/about/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="goodscan">
+<meta property="og:title" content="About goodscan: how the food and cosmetics score works">
+<meta property="og:description" content="Where the goodscan score comes from, what it says about additives and cosmetic ingredients, which databases it reads, its limits and what stays on your phone.">
+<meta property="og:url" content="https://goodscan.maxgfr.fr/about/">
+<meta property="og:image" content="https://goodscan.maxgfr.fr/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"goodscan","url":"https://goodscan.maxgfr.fr/","description":"Where the goodscan score comes from, what it says about additives and cosmetic ingredients, which databases it reads, its limits and what stays on your phone.","image":"https://goodscan.maxgfr.fr/og.png","applicationCategory":"HealthApplication","operatingSystem":"Any","inLanguage":["en","fr","de"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"sameAs":"https://github.com/maxgfr/goodscan","author":{"@type":"Person","name":"Maxime Golfier","url":"https://maxgfr.fr/"}}</script>
+<link rel="icon" href="../icon.svg">
+<style>
+:root{color-scheme:light dark;--accent:#0f766e;--bg:#fff;--fg:#17181c;--soft:#5a5d66;--line:#e3e4e8}
+@media (prefers-color-scheme:dark){:root{--accent:color-mix(in oklab,#0f766e 45%,#fff);--bg:#121317;--fg:#eceded;--soft:#a5a8b1;--line:#2b2d34}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:1.0625rem/1.6 system-ui,sans-serif}
+main,header,footer{max-width:42rem;margin:0 auto;padding:0 1.25rem}header{display:flex;align-items:center;gap:.75rem;padding-top:2rem}
+header img{width:2.5rem;height:2.5rem;border-radius:.5rem}header a.name{color:inherit;font-weight:600;text-decoration:none}header a.lang{margin-left:auto}
+h1{font-size:clamp(1.75rem,1.3rem + 2vw,2.5rem);line-height:1.15;letter-spacing:-.02em;margin:2.5rem 0 1rem;text-wrap:balance}
+h2{font-size:1.25rem;line-height:1.3;margin:2.5rem 0 .5rem}h3{font-size:1.0625rem;margin:1.25rem 0 .25rem}p{margin:.5rem 0;text-wrap:pretty}ul{padding-left:1.25rem}li{margin:.25rem 0}
+a{color:var(--accent);text-underline-offset:.2em}a:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:.25rem}
+a.open{display:inline-block;margin:1.25rem 0;padding:.75rem 1.25rem;border-radius:.625rem;background:var(--accent);color:var(--bg);font-weight:600;text-decoration:none}
+footer{margin-top:3rem;padding-top:1.25rem;padding-bottom:3rem;border-top:1px solid var(--line);color:var(--soft)}
+</style>
+</head>
+<body>
+<header><img src="../icon.svg" alt="" width="40" height="40"><a class="name" href="../">goodscan</a><a class="lang" hreflang="fr" lang="fr" href="fr/">En français</a></header>
+<main>
+<h1>Scan a product, read why it got its score</h1>
+<p>goodscan reads the barcode of a food or a cosmetic with the camera of your phone and gives a score from 0 to 100. Under the score comes the calculation: where it starts, what it lost, what it gained, and the source of each point.</p>
+<p>It is useful in front of a shelf, when two packs look alike, or at home, when you want to know what E471 is. You can also type the digits, choose a photo or search by name.</p>
+<p><a class="open" href="../">Open goodscan</a></p>
+<h2>How a food gets its score</h2>
+<p>The Nutri-Score sets the starting point. Points are then removed for ultra-processed food, for additives that official bodies worry about, for processed meat. Organic products gain a few. The same product always gets the same score, whoever scans it.</p>
+<h2>Additives, in plain words</h2>
+<p>Each additive is listed with what it does in the product, a level of concern, and the reason for that level: an opinion of EFSA, a classification of IARC, a European ban, studies in people. A single study on animals is shown and costs no point.</p>
+<h2>Cosmetics</h2>
+<p>For cosmetics, the ingredient list is checked against the European regulation, the lists of endocrine disruptors and of substances classified as carcinogenic, PFAS and fragrance allergens. Without an ingredient list there is no score, until you photograph the pack.</p>
+<h2>Your own criteria</h2>
+<p>Tell the app what matters to you, such as gluten, a vegan diet, salt or palm oil. Each product then says whether it suits you, and up to four better rated products of the same category may be suggested.</p>
+<h2>Where the information comes from</h2>
+<p>Product data comes from Open Food Facts and Open Beauty Facts, open databases filled in by volunteers. A product can be missing, wrong or out of date: the pack in your hand always has the last word, above all for an allergy. If you connect your own AI model, it can read a missing label from a photo. The result is marked as an estimate.</p>
+<h2>What stays on your phone</h2>
+<p>Your history and your preferences are kept in the browser, and there is no account. To find a product, its barcode is sent to these databases. A label photo or a question to the AI goes only to the provider you connected, which may charge for it.</p>
+<h2>Questions</h2>
+<h3>Is this medical advice?</h3>
+<p>No. goodscan is a guide for shopping. A low score does not make one serving dangerous, and a high one does not replace the advice of a doctor or a dietitian.</p>
+<h3>Which countries does it cover?</h3>
+<p>Those of Open Food Facts, more than 150. Coverage is better where many people contribute, as in France, Germany or the United States.</p>
+<h3>Does it work without a connection?</h3>
+<p>The app opens offline and shows the products you scanned in the past week. A new product needs the network.</p>
+<h3>Do brands pay for a better score?</h3>
+<p>No. The app has no ads and no partners. The rule of the score is in the published source code.</p>
+</main>
+<footer>
+<p><a href="https://github.com/maxgfr/goodscan">Source code on GitHub</a>. Made by <a href="https://maxgfr.fr/">Maxime Golfier</a>.</p>
+<p>Other apps: <a href="https://calorie-ai-tracker.maxgfr.fr/">Calorie AI Tracker</a>, <a href="https://medoc-ai.maxgfr.fr/">Medoc</a>, <a href="https://loyalty-card-vault.maxgfr.fr/">Loyalty Card Vault</a>, <a href="https://spots.maxgfr.fr/">spots</a>.</p>
+</footer>
+</body>
+</html>

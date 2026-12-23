@@ -3,7 +3,7 @@ import { PageTitle, Section } from "./kit";
 import { useApp } from "./state";
 
 export function About() {
-  const { t } = useApp();
+  const { t, lang } = useApp();
   return (
     <>
       <PageTitle title={t("aboutTitle")} subtitle={t("appTagline")} />
@@ -56,6 +56,16 @@ export function About() {
             <li>{t("aboutHazards")}</li>
             <li>{t("aboutFda")}</li>
             <li className="font-medium">{t("aboutNotAdvice")}</li>
+            <li>
+              <a
+                className="underline"
+                href={lang === "fr" ? "./about/fr/" : "./about/"}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t("aboutPage")}
+              </a>
+            </li>
             <li>
               <a
                 className="underline"
