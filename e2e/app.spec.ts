@@ -1187,3 +1187,35 @@ test.describe("on a phone", () => {
     }
   });
 });
+
+test("'Clear history' stands out enough from the page to be read", async ({ page }) => {
+  await offline(page, []);
+  await lookUp(page, "4008400402222");
+  await expect(page.getByTestId("product-name")).toHaveText("Nutella");
+  await page.goto("./#/history");
+  const ratio = await page.getByRole("button", { name: "Clear history" }).evaluate((button) => {
+    const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    if (!ctx) throw new Error("no canvas");
+    // Any CSS color as the three numbers on screen, and its opacity.
+    const read = (color: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      return [...ctx.getImageData(0, 0, 1, 1).data];
+    };
+    const luminance = (rgb: number[]) => {
+      const [r = 0, g = 0, b = 0] = rgb.map((v) =>
+        v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4,
+      );
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    let behind: Element | null = button;
+    while (behind && read(getComputedStyle(behind).backgroundColor)[3] !== 255)
+      behind = behind.parentElement;
+    const back = luminance(read(behind ? getComputedStyle(behind).backgroundColor : "white"));
+    const text = luminance(read(getComputedStyle(button).color));
+    return (Math.max(back, text) + 0.05) / (Math.min(back, text) + 0.05);
+  });
+  // WCAG AA for text of this size.
+  expect(ratio).toBeGreaterThanOrEqual(4.5);
+});

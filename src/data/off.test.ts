@@ -148,3 +148,20 @@ test("an empty value is a missing one, not a zero that would raise the score", (
   };
   expect(normalize(raw, "off", "en").nutriments).toEqual({ fat: 3.5, proteins: 0 });
 });
+
+test("allergens run together in one tag come out one by one", () => {
+  // As Open Food Facts answers for this product.
+  expect(RAW.nutellaDe.traces_tags).toHaveLength(1);
+  expect(normalize(RAW.nutellaDe, "off", "en").traces).toEqual([
+    "en:milk",
+    "en:nuts",
+    "en:soybeans",
+  ]);
+});
+
+test("the database's 'none' is no allergen, and nothing else is left out", () => {
+  expect(normalize(RAW.water, "off", "en")).toMatchObject({ allergens: [], traces: [] });
+  const listed = ["en:milk", "en:nonesuch", "fr:none", "none", "de:Nüsse", "Kiwi", "en:en:celery"];
+  const p = normalize({ allergens_tags: ["en:none", ...listed] }, "off", "en");
+  expect(p.allergens).toEqual([...listed.slice(0, -1), "en:celery"]);
+});

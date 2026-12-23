@@ -107,6 +107,19 @@ const str = (v: unknown): string | undefined =>
 const tags = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((t): t is string => typeof t === "string") : [];
 
+/**
+ * Allergens as the database lists them. Some products hold several run together in one tag
+ * ("en:", "en:milk" and "en:nuts" between control characters): each comes out on its own. When in
+ * doubt a tag stays: only the database's exact "en:none", which names no allergen, is left out.
+ */
+const allergenTags = (v: unknown): string[] => {
+  const each = tags(v)
+    .flatMap((t) => t.split(/\p{Cc}/u))
+    .map((t) => t.trim().replace(/^(?:[a-z]{2}:)+(?=[a-z]{2}:)/, ""))
+    .filter((t) => t && !/^[a-z]{2}:$/.test(t) && t !== "en:none");
+  return [...new Set(each)];
+};
+
 function nutriments(raw: unknown): Nutriments {
   const n = (raw ?? {}) as Raw;
   const g = (k: string) => num(n[`${k}_100g`]);
@@ -203,8 +216,8 @@ export function normalize(raw: Raw, source: Source, lang: string): Product {
     categories,
     labels: tags(raw.labels_tags),
     additives,
-    allergens: tags(raw.allergens_tags),
-    traces: tags(raw.traces_tags),
+    allergens: allergenTags(raw.allergens_tags),
+    traces: allergenTags(raw.traces_tags),
     analysis: tags(raw.ingredients_analysis_tags),
     nutriments: nutriments(raw.nutriments),
     isBeverage,
