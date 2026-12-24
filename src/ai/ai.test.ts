@@ -251,6 +251,26 @@ describe("AI", () => {
     expect(p.allergens).toEqual(["en:milk", "en:nuts", "en:gluten"]);
   });
 
+  test("an allergen read under another of its names is the one the preferences know", () => {
+    const base = normalize({ code: "1", product_name: "X" }, "off", "en");
+    const read = (...allergens: string[]) =>
+      productFromLabel({ ...label, allergens }, "1", base).allergens;
+    expect(read("en:gluten")).toEqual(["en:gluten"]);
+    expect(read("Wheat", "barley", "gluten")).toEqual(["en:gluten"]);
+    expect(read("soy", "sesame", "egg", "peanut", "almonds", "sulfites")).toEqual([
+      "en:soybeans",
+      "en:sesame-seeds",
+      "en:eggs",
+      "en:peanuts",
+      "en:nuts",
+      "en:sulphur-dioxide-and-sulphites",
+    ]);
+    // One the preferences do not have keeps its name.
+    expect(read("Kiwi")).toEqual(["en:kiwi"]);
+    const p = productFromLabel({ ...label, allergens: ["wheat"] }, "1", base);
+    expect(matchProduct(p, { allergens_no_gluten: "mandatory" }).status).toBe("does_not_match");
+  });
+
   test("search mode: the provider's web search goes with the question, its pages come back", async () => {
     const p = normalize(RAW.nutellaFr, "off", "fr");
     const facts = productFacts(p, scoreProduct(p), null);

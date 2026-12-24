@@ -7,7 +7,7 @@
 import type { ModelMessage } from "ai";
 import { languageName } from "llm-connect";
 import { z } from "zod";
-import { SWEETENERS } from "../data/off";
+import { allergenTags, SWEETENERS } from "../data/off";
 import type { Nutriments, Product } from "../data/product";
 import { ingredientCount } from "../score/cosmetic";
 import type { Match } from "../score/match";
@@ -241,6 +241,24 @@ export async function readLabel(
   return structured(ctx, labelSchema, "food_label", labelInstructions(language), messages);
 }
 
+/** What the preferences call an allergen a model may name otherwise, the EU's list in mind. */
+const ALLERGEN_NAMES: Record<string, string> = Object.fromEntries(
+  Object.entries({
+    gluten: "wheat barley rye oats oat spelt kamut cereals-containing-gluten",
+    milk: "dairy lactose",
+    eggs: "egg",
+    nuts: "nut tree-nuts tree-nut almonds almond hazelnuts hazelnut walnuts walnut cashews cashew cashew-nuts pecans pecan pecan-nuts pistachios pistachio pistachio-nuts brazil-nuts macadamia macadamias macadamia-nuts",
+    peanuts: "peanut",
+    "sesame-seeds": "sesame sesame-seed",
+    soybeans: "soy soya soybean soya-beans",
+    lupin: "lupine lupins",
+    crustaceans: "crustacean shellfish",
+    molluscs: "mollusc mollusk mollusks",
+    "sulphur-dioxide-and-sulphites":
+      "sulphites sulfites sulphite sulfite sulphur-dioxide sulfur-dioxide sulfur-dioxide-and-sulfites sulphur-dioxide-and-sulfites",
+  }).flatMap(([name, others]) => others.split(" ").map((o) => [`en:${o}`, `en:${name}`])),
+);
+
 /**
  * A label made into a product: on its own (unknown barcode) or filling in
  * what the database lacks (database values win where both exist).
@@ -252,6 +270,11 @@ export function productFromLabel(label: LabelAnswer, code: string, base?: Produc
   }
   if (n.energyKcal !== undefined) n.energyKj = n.energyKcal * 4.184;
   const tag = (s: string) => `en:${s.toLowerCase().replace(/\s+/g, "-")}`;
+  const allergens = [
+    ...new Set(
+      allergenTags(label.allergens.map((a) => tag(a.trim()))).map((a) => ALLERGEN_NAMES[a] ?? a),
+    ),
+  ];
   // "E 171" and "e-171" are e171: under another name an additive would cost nothing.
   const additives = label.additives.map((a) =>
     tag(
@@ -271,7 +294,7 @@ export function productFromLabel(label: LabelAnswer, code: string, base?: Produc
         categories: [],
         labels: label.organic ? ["en:organic"] : [],
         additives: [...new Set(additives)],
-        allergens: label.allergens.map(tag),
+        allergens,
         traces: [],
         analysis: [],
         nutriments: n,
@@ -293,7 +316,7 @@ export function productFromLabel(label: LabelAnswer, code: string, base?: Produc
     if (!base.servingGrams && label.servingGrams) product.servingGrams = label.servingGrams;
     // Never fewer additives or allergens than the label says.
     product.additives = [...new Set([...base.additives, ...additives])];
-    product.allergens = [...new Set([...base.allergens, ...label.allergens.map(tag)])];
+    product.allergens = [...new Set([...base.allergens, ...allergens])];
   }
   product.sweeteners = product.additives.some((a) => SWEETENERS.has(a));
   product.estimated = true;
