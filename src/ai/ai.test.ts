@@ -271,6 +271,23 @@ describe("AI", () => {
     expect(matchProduct(p, { allergens_no_gluten: "mandatory" }).status).toBe("does_not_match");
   });
 
+  test("a drink's label is scored as a drink when the database has no category", () => {
+    const drink: LabelAnswer = {
+      ...label,
+      isBeverage: true,
+      organic: false,
+      nova: null,
+      additives: [],
+      per100: { ...label.per100, energyKcal: 42, sugars: 10.6, saturatedFat: 0, salt: 0 },
+    };
+    const known = (raw: object) =>
+      productFromLabel(drink, "1", normalize({ code: "1", ...raw }, "off", "en"));
+    const alone = scoreProduct(productFromLabel(drink, "1"));
+    expect(scoreProduct(known({ product_name: "X" })).value).toBe(alone.value);
+    // The database's own categories still decide.
+    expect(known({ categories_tags: ["en:cereals"] }).isBeverage).toBe(false);
+  });
+
   test("search mode: the provider's web search goes with the question, its pages come back", async () => {
     const p = normalize(RAW.nutellaFr, "off", "fr");
     const facts = productFacts(p, scoreProduct(p), null);

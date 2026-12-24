@@ -285,7 +285,12 @@ export function productFromLabel(label: LabelAnswer, code: string, base?: Produc
     ),
   );
   const product: Product = base
-    ? { ...base, nutriments: { ...n, ...base.nutriments } }
+    ? {
+        ...base,
+        nutriments: { ...n, ...base.nutriments },
+        // The database tells a drink by its category: without one, the label does.
+        isBeverage: base.isBeverage || (!base.categories.length && label.isBeverage),
+      }
     : {
         code,
         source: "label",
