@@ -319,6 +319,37 @@ test("better choices: same category, a better score, a tap away", async ({ page 
   expect(errors).toEqual([]);
 });
 
+test("a long name among the better choices is cut, the page keeps to the screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await offline(page, []);
+  const name = "Organic hazelnut and cocoa spread without palm oil, in a family jar of one kilo";
+  await page.route(/\/alternatives\/us\/\d+\.json$/, (route) =>
+    route.fulfill({
+      headers: cors,
+      json: Object.fromEntries(
+        ["en:sweet-spreads", "en:hazelnut-spreads", "en:cocoa-and-hazelnuts-spreads"].map((c) => [
+          c,
+          {
+            d: 3,
+            p: [1, 2, 3].map((n) => ({
+              code: `400041702500${n}`,
+              name: `${name} ${n}`,
+              brands: "Test",
+              score: 72,
+            })),
+          },
+        ]),
+      ),
+    }),
+  );
+  await lookUp(page, "4008400402222");
+  await expect(page.getByTestId("alternatives")).toContainText("Organic hazelnut");
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(390);
+});
+
 test("water is excellent; switching the language translates everything", async ({ page }) => {
   const errors: string[] = [];
   await offline(page, errors);

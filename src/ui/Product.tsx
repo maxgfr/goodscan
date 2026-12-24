@@ -94,7 +94,7 @@ export function ProductPage({ code, db }: { code: string; db?: Source }) {
             ? t("lookupServer")
             : t("lookupNetwork");
       return (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <BackLink />
           <Notice tone="error">{text}</Notice>
           <div>
@@ -108,7 +108,7 @@ export function ProductPage({ code, db }: { code: string; db?: Source }) {
     case "missing": {
       const wrongDigit = mistyped(code);
       return (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <BackLink />
           <Section title={t(wrongDigit ? "notFoundDigitsTitle" : "notFoundTitle")}>
             {wrongDigit ? (
@@ -163,7 +163,7 @@ function BetterChoices({ product, score }: { product: P; score: number }) {
   return (
     <Section title={t("altTitle")}>
       <p className="-mt-2 mb-3 text-xs text-muted">{t("altSubtitle", { category })}</p>
-      <ul className="grid gap-2" data-testid="alternatives">
+      <ul className="grid grid-cols-1 gap-2" data-testid="alternatives">
         {found.items.map((a) => (
           <li key={a.code}>
             <a
@@ -251,7 +251,7 @@ export function ProductView({
   const badges = food ? <Badges product={product} score={score} /> : null;
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <BackLink />
       {offline ? <Notice tone="warn">{t("lookupOffline")}</Notice> : null}
       {unsaved ? <Notice tone="error">{t("labelUnsaved")}</Notice> : null}
