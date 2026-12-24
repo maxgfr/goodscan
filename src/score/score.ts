@@ -261,11 +261,18 @@ export function scoreProduct(p: Product): Score {
     reasons.push({ key: "nova1", delta: 0 });
   }
 
-  // Each additive counts once, for the strongest thing said about it.
-  let additivePenalty = 0;
+  // Each additive counts once, for the strongest thing said about it: the
+  // databases often tag "e340iii" with its parent "e340" too, one and the same.
+  const counted = new Map<string, Reason>();
   for (const a of additives) {
     const reason = additiveReason(a);
     if (!reason) continue;
+    const family = a.tag.replace(/(\d[a-h]?)[ivx]+$/, "$1");
+    const kept = counted.get(family);
+    if (!kept || (reason.delta ?? 0) < (kept.delta ?? 0)) counted.set(family, reason);
+  }
+  let additivePenalty = 0;
+  for (const reason of counted.values()) {
     additivePenalty -= reason.delta ?? 0;
     if (reason.cap !== undefined) cap = Math.min(cap, reason.cap);
     reasons.push(reason);

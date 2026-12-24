@@ -168,6 +168,22 @@ describe("goodscan score", () => {
     nutriscore: { grade: "a", score: -5 },
   };
 
+  test("an additive and its numbered form are one additive, counted once", () => {
+    // Cheerios list e340 and e340iii: one phosphate, tagged with its parent.
+    const cheerios = scoreProduct(product("cheerios"));
+    const phosphates = cheerios.reasons.filter((r) => r.additive?.startsWith("en:e340"));
+    expect(phosphates).toHaveLength(1);
+    const once = scoreProduct({ ...blank, additives: ["en:e450"] });
+    const both = scoreProduct({ ...blank, additives: ["en:e450", "en:e450i", "en:e450iii"] });
+    expect(once.reasons.some((r) => r.additive)).toBe(true);
+    expect(both.value).toBe(once.value);
+    expect(both.reasons).toEqual(once.reasons);
+    expect(both.additives).toHaveLength(3);
+    // A letter is another additive: carrageenan and processed seaweed, two penalties.
+    const seaweeds = scoreProduct({ ...blank, additives: ["en:e407", "en:e407a"] });
+    expect(seaweeds.reasons.filter((r) => r.additive)).toHaveLength(2);
+  });
+
   test("a high-risk additive caps the score at 49", () => {
     const s = scoreProduct({ ...blank, additives: ["en:e250"] });
     expect(s.value).toBe(49);
