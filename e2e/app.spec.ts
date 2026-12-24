@@ -1186,7 +1186,11 @@ test("erasing everything also clears what the other tabs show", async ({ page, c
   await page.getByRole("button", { name: "Yes, erase everything" }).click();
   await expect(page.getByText("Erased.")).toBeVisible();
   await expect(product).toHaveURL(/#\/$/);
-  for (const other of [list, product]) await expect(other.getByText("Nutella")).toHaveCount(0);
+  // Not by its name: an empty home screen offers another Nutella to try.
+  await expect(product.getByRole("heading", { name: "Try one" })).toBeVisible();
+  await expect(list.getByRole("heading", { level: 1 })).toBeVisible();
+  for (const other of [list, product])
+    await expect(other.locator('a[href*="4008400402222"]')).toHaveCount(0);
   // Nothing they do puts it back.
   await page.goto("./#/history");
   await page.reload();
