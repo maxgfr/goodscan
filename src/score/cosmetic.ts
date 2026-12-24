@@ -31,17 +31,27 @@ export function normalizeName(s: string): string {
 const PREFIX =
   /^\s*(ingredients?|ingr[eé]dients?|inhaltsstoffe|zutaten|inci|may contain|peut contenir|kann enthalten)\s*:?\s*/i;
 
+/** The items as printed: a comma between two digits is part of a name ("…-1,3-Diol"), as is "No. 2". */
+const splitItems = (text: string): string[] =>
+  text
+    .replace(/(\d),(?=\d)/g, "$1\0")
+    .replace(/\b(no\.)\s+(?=\d)/gi, "$1")
+    .split(/[,;•·\n]|\.\s|\s[-–]\s/)
+    .map((s) => s.replaceAll("\0", ","));
+
 /**
  * Every name the list gives, normalized: each item, and each alternative in
- * it ("Aqua/Water/Eau", "Parfum (Fragrance)", "[+/- CI 77891]").
+ * it ("Aqua/Water/Eau", "Parfum (Fragrance)", "[+/- CI 77891]"), and the item
+ * whole when brackets are part of its name ("Tris(nonylphenyl)phosphite").
  */
 export function ingredientNames(text: string): string[] {
   const names = new Set<string>();
-  for (const raw of text.split(/[,;•·\n]|\.\s|\s[-–]\s/)) {
+  // The pieces around every comma too: two colours may be set without a space.
+  for (const raw of splitItems(text).flatMap((i) => (i.includes(",") ? [i, ...i.split(",")] : i))) {
     const item = raw.replace(PREFIX, "").replace(/\+\/-/g, "");
     const inner = [...item.matchAll(/[([]([^)\]]*)[)\]]?/g)].map((m) => m[1] ?? "");
     const outer = item.replace(/[([][^)\]]*[)\]]?/g, " ");
-    for (const part of [outer, ...inner]) {
+    for (const part of [outer, ...inner, item]) {
       const whole = normalizeName(part.replace(PREFIX, ""));
       if (whole) names.add(whole);
       for (const alt of part.split("/")) {
@@ -64,8 +74,7 @@ export function ingredientCount(text: string): number {
  * 250 ml… Date de fabrication"), longer than any INCI name.
  */
 export function listItems(text: string): string[] {
-  return text
-    .split(/[,;•·\n]|\.\s|\s[-–]\s/)
+  return splitItems(text)
     .map((s) => s.replace(PREFIX, "").trim().replace(/\.$/, ""))
     .filter((s) => {
       const n = normalizeName(s);

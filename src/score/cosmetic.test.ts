@@ -105,6 +105,20 @@ describe("reading an ingredient list", () => {
       expect(ids(n), n).toEqual([lilial.id]);
   });
 
+  test("a name with a comma or brackets inside is one ingredient, and found", () => {
+    const list = "Aqua, 2-Bromo-2-Nitropropane-1,3-Diol, Parfum";
+    expect(ids(list)).toEqual([byInci("2-Bromo-2-Nitropropane-1,3-Diol").id]);
+    expect(ingredientCount(list)).toBe(3);
+    expect(scoreProduct(withList("Aqua, 2,6-dihydroxy-4-methylbenzaldehyde")).value).toBe(
+      scoreProduct(withList("Aqua, Atranol")).value,
+    );
+    expect(ids("Aqua, Tris(nonylphenyl)phosphite")).toHaveLength(1);
+    expect(ids("Aqua, HC Blue No. 2, Parfum")).toHaveLength(1);
+    // Items set without a space are still told apart.
+    expect(ingredientNames("CI 77891,77491,Linalool")).toContain("ci 77891");
+    expect(ids("CI 77891,Linalool")).toContain(byInci("Linalool").id);
+  });
+
   test("no false positive on words around a name", () => {
     expect(ids("Sans parfum, sans paraben, aqua, glycerin")).toEqual([]);
     expect(ids("Fragrance free. Aqua, Glycerin")).toEqual([]);
