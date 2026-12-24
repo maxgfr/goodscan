@@ -97,7 +97,11 @@ async function shard(
   if (!p) {
     p = f(url)
       .then((r) => (r.ok ? (r.json() as Promise<Shard>) : null))
-      .catch(() => null);
+      .catch(() => {
+        // Offline for a moment: the next product asks for it again.
+        cache.delete(url);
+        return null;
+      });
     cache.set(url, p);
   }
   return p;

@@ -113,4 +113,19 @@ describe("better choices", () => {
       await findAlternatives({ ...spread, code: "x" }, 50, "de", { base: "/z/", fetch: failing }),
     ).toBeNull();
   });
+
+  test("files that could not be read once are asked again", async () => {
+    const { f } = server({
+      world: { "en:hazelnut-spreads": { d: 2, p: [item("2", 70), item("3", 60), item("4", 50)] } },
+    });
+    let online = false;
+    const flaky = (async (url: string) => {
+      if (!online) throw new Error("offline");
+      return f(url);
+    }) as unknown as typeof fetch;
+    const find = () => findAlternatives(spread, 30, "world", { base: "/t5/", fetch: flaky });
+    expect(await find()).toBeNull();
+    online = true;
+    expect((await find())?.items).toHaveLength(3);
+  });
 });
