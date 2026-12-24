@@ -31,6 +31,10 @@ export function normalizeName(s: string): string {
 const PREFIX =
   /^\s*(ingredients?|ingr[eé]dients?|inhaltsstoffe|zutaten|inci|may contain|peut contenir|kann enthalten)\s*:?\s*/i;
 
+/** Nothing but headings: "Ingredients (INCI):", "Ingredients / Ingrédients:". */
+const ONLY_HEADINGS =
+  /^(?:(?:ingredients?|inhaltsstoffe|zutaten|inci|may contain|peut contenir|kann enthalten)(?: |$))+$/;
+
 /** The items as printed: a comma between two digits is part of a name ("…-1,3-Diol"), as is "No. 2". */
 const splitItems = (text: string): string[] =>
   text
@@ -78,7 +82,7 @@ export function listItems(text: string): string[] {
     .map((s) => s.replace(PREFIX, "").trim().replace(/\.$/, ""))
     .filter((s) => {
       const n = normalizeName(s);
-      return n && !/^\d+$/.test(n) && n.split(" ").length <= 10;
+      return n && !/^\d+$/.test(n) && !ONLY_HEADINGS.test(n) && n.split(" ").length <= 10;
     });
 }
 

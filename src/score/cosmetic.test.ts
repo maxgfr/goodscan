@@ -119,6 +119,18 @@ describe("reading an ingredient list", () => {
     expect(ids("CI 77891,Linalool")).toContain(byInci("Linalool").id);
   });
 
+  test("a heading in several words or languages is no ingredient", () => {
+    for (const heading of [
+      "Ingredients (INCI):",
+      "Ingredients / Ingrédients:",
+      "INCI / Zutaten / Inhaltsstoffe",
+    ]) {
+      expect(ingredientCount(heading), heading).toBe(0);
+      expect(scoreProduct(withList(heading)).value, heading).toBeNull();
+    }
+    expect(ingredientCount("Ingredients (INCI): Aqua, Glycerin")).toBe(2);
+  });
+
   test("no false positive on words around a name", () => {
     expect(ids("Sans parfum, sans paraben, aqua, glycerin")).toEqual([]);
     expect(ids("Fragrance free. Aqua, Glycerin")).toEqual([]);
