@@ -7,6 +7,21 @@ export const LANGS = { en: "English", fr: "Français", de: "Deutsch" } as const;
 export type Lang = keyof typeof LANGS;
 export const DICTS = { en, fr, de };
 
+/** `?lang=fr` in the address, as the French page links here: the language of this visit, never saved. */
+export function askedLang(): Lang | undefined {
+  const asked = new URLSearchParams(location.search).get("lang");
+  return asked && Object.hasOwn(LANGS, asked) ? (asked as Lang) : undefined;
+}
+
+/** Takes `?lang=` out of the address: a language picked here wins over it, after a reload too. */
+export function forgetAskedLang(): void {
+  const url = new URL(location.href);
+  if (!url.searchParams.has("lang")) return;
+  url.searchParams.delete("lang");
+  history.replaceState(history.state, "", url);
+}
+
+/** The first of the browser's languages goodscan speaks, for who picked "Automatic". */
 export function detectLang(
   languages: readonly string[] = navigator.languages ?? [navigator.language],
 ): Lang {

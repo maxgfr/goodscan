@@ -205,8 +205,60 @@ test("science: Coca-Cola Zero's aspartame is cited and costs points", async ({ p
   expect(errors).toEqual([]);
 });
 
-test.describe("France", () => {
+/** A browser where this language was picked: the app opens in English until then. */
+const picked = (lang: string) => ({
+  cookies: [],
+  origins: [
+    {
+      origin: "http://localhost:4318",
+      localStorage: [{ name: "goodscan-prefs", value: JSON.stringify({ lang }) }],
+    },
+  ],
+});
+
+test.describe("a French browser where nothing was picked", () => {
   test.use({ locale: "fr-FR" });
+  const saved = (page: Page) => page.evaluate(() => localStorage.getItem("goodscan-prefs"));
+
+  test("opens in English, and in French once the browser's language is picked", async ({
+    page,
+  }) => {
+    await offline(page, []);
+    await page.goto("./#/settings");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.getByLabel("Language")).toHaveValue("en");
+    // The market still follows the browser.
+    await expect(page.getByLabel("Region").locator("option:checked")).toContainText(
+      "Automatic (Eur",
+    );
+    expect(await saved(page)).toBeNull();
+    await page.getByLabel("Language").selectOption("auto");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+    await expect(page.getByLabel("Langue")).toHaveValue("auto");
+  });
+
+  test("the French page opens it in French for that visit, and a language picked there wins", async ({
+    page,
+  }) => {
+    await offline(page, []);
+    const html = page.locator("html");
+    await page.goto("./about/fr/index.html");
+    await page.getByRole("link", { name: "Ouvrir goodscan" }).click();
+    await expect(html).toHaveAttribute("lang", "fr");
+    expect(await saved(page)).toBeNull();
+    await page.goto("./?lang=fr&kept=1#/settings");
+    await page.getByLabel("Langue").selectOption("en");
+    await expect(page).toHaveURL(/\?kept=1#\/settings$/);
+    await page.reload();
+    await expect(html).toHaveAttribute("lang", "en");
+    await page.goto("./?lang=xx");
+    await expect(html).toHaveAttribute("lang", "en");
+  });
+});
+
+test.describe("France", () => {
+  test.use({ locale: "fr-FR", storageState: picked("fr") });
   test("Nutella: no grade in the database, goodscan computes E", async ({ page }) => {
     const errors: string[] = [];
     await offline(page, errors);
@@ -221,7 +273,7 @@ test.describe("France", () => {
 });
 
 test.describe("Germany", () => {
-  test.use({ locale: "de-DE" });
+  test.use({ locale: "de-DE", storageState: picked("de") });
   test("Ritter Sport: the German name, the EU view first", async ({ page }) => {
     const errors: string[] = [];
     await offline(page, errors);
@@ -325,7 +377,7 @@ test("unknown barcode: the AI reads the label, goodscan scores it", async ({ pag
 });
 
 test.describe("cosmetics", () => {
-  test.use({ locale: "fr-FR" });
+  test.use({ locale: "fr-FR", storageState: picked("fr") });
   test("Garnier: from Open Beauty Facts, an ingredient score and its alerts", async ({ page }) => {
     const errors: string[] = [];
     const lookups: string[] = [];

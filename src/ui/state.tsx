@@ -14,8 +14,10 @@ import { canSearchWeb } from "../ai/call";
 import { LLM_KEY, llm, loadLlmSettings, savedSettings } from "../ai/settings";
 import { clearAll, type HistoryItem, history as readHistory } from "../data/db";
 import {
+  askedLang,
   detectLang,
   detectRegion,
+  forgetAskedLang,
   LANGS,
   type Lang,
   type Region,
@@ -32,7 +34,8 @@ const KEY = "goodscan-prefs";
 const tabs = "BroadcastChannel" in globalThis ? new BroadcastChannel("goodscan") : null;
 
 interface Stored {
-  lang?: Lang | undefined;
+  /** "auto" follows the browser; English when nothing was picked. */
+  lang?: Lang | "auto";
   region?: Region | "auto";
   preferences?: Preferences;
 }
@@ -42,7 +45,7 @@ function readStored(): Stored {
   try {
     const { lang, region, preferences } = (JSON.parse(readItem(KEY) ?? "{}") ?? {}) as Stored;
     const stored: Stored = {};
-    if (lang && Object.hasOwn(LANGS, lang)) stored.lang = lang;
+    if (lang === "auto" || (lang && Object.hasOwn(LANGS, lang))) stored.lang = lang;
     if (region === "us" || region === "eu" || region === "auto") stored.region = region;
     if (preferences && typeof preferences === "object" && !Array.isArray(preferences)) {
       stored.preferences = Object.fromEntries(
@@ -103,7 +106,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [settings, llmState.catalog, catalogLoading],
   );
 
-  const lang = stored.lang ?? detectLang();
+  const langSetting = askedLang() ?? stored.lang ?? "en";
+  const lang = langSetting === "auto" ? detectLang() : langSetting;
   const regionSetting = stored.region ?? "auto";
   const region = regionSetting === "auto" ? detectRegion() : regionSetting;
   const preferences = stored.preferences ?? DEFAULT_PREFERENCES;
@@ -171,8 +175,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     () => ({
       ready,
       lang,
-      langSetting: stored.lang ?? "auto",
-      setLang: (l) => update({ lang: l === "auto" ? undefined : l }),
+      langSetting,
+      setLang: (l) => {
+        forgetAskedLang();
+        update({ lang: l });
+      },
       region,
       regionSetting,
       setRegion: (r) => update({ region: r }),
@@ -189,7 +196,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [
       ready,
       lang,
-      stored.lang,
+      langSetting,
       region,
       regionSetting,
       preferences,
