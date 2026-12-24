@@ -23,9 +23,13 @@ import {
   translator,
 } from "../i18n";
 import { DEFAULT_PREFERENCES, IMPORTANCES, type Preferences } from "../score/match";
+import { parseRoute } from "./router";
 import { readItem, removeItem, WEB_KEY, writeItem } from "./storage";
 
 const KEY = "goodscan-prefs";
+
+/** Tells the other tabs that everything was erased: the history and the products are in IndexedDB, which says nothing. */
+const tabs = "BroadcastChannel" in globalThis ? new BroadcastChannel("goodscan") : null;
 
 interface Stored {
   lang?: Lang | undefined;
@@ -121,8 +125,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (e.key === KEY) setStored({ stored: readStored(), persisted: true });
       if (e.key === LLM_KEY && e.newValue === null) void llm.clear();
     };
+    // Reloaded, nothing is left on screen. Not on a product or a search: looking that up again would keep it anew.
+    const erased = () => {
+      if (/^(product|search)$/.test(parseRoute(location.hash).name))
+        window.history.replaceState(null, "", "#/");
+      location.reload();
+    };
     window.addEventListener("storage", on);
-    return () => window.removeEventListener("storage", on);
+    tabs?.addEventListener("message", erased);
+    return () => {
+      window.removeEventListener("storage", on);
+      tabs?.removeEventListener("message", erased);
+    };
   }, []);
 
   const refreshHistory = useCallback(async () => {
@@ -136,6 +150,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setStored({ stored: {}, persisted: true });
       await llm.clear();
     } finally {
+      tabs?.postMessage("erased");
       await refreshHistory();
     }
   }, [refreshHistory]);

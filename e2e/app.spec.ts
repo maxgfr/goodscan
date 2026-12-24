@@ -1169,6 +1169,31 @@ test("erasing everything forgets the preferences and the model, and nothing of a
   await expect(page.getByRole("link", { name: "Connect a model", exact: true })).toBeVisible();
 });
 
+test("erasing everything also clears what the other tabs show", async ({ page, context }) => {
+  await offline(page, []);
+  await lookUp(page, "4008400402222");
+  await expect(page.getByTestId("product-name")).toHaveText("Nutella");
+  await page.goto("./#/settings");
+  // One shows the history, the other the product itself.
+  const [list, product] = [await context.newPage(), await context.newPage()];
+  for (const other of [list, product]) await offline(other, []);
+  await list.goto("./#/history");
+  await expect(list.getByRole("main").getByRole("listitem")).toHaveCount(1);
+  await lookUp(product, "4008400402222");
+  await expect(product.getByTestId("product-name")).toHaveText("Nutella");
+
+  await page.getByRole("button", { name: "Erase everything" }).click();
+  await page.getByRole("button", { name: "Yes, erase everything" }).click();
+  await expect(page.getByText("Erased.")).toBeVisible();
+  await expect(product).toHaveURL(/#\/$/);
+  for (const other of [list, product]) await expect(other.getByText("Nutella")).toHaveCount(0);
+  // Nothing they do puts it back.
+  await page.goto("./#/history");
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(0);
+});
+
 test("preferences reset by mistake come back", async ({ page }) => {
   await offline(page, []);
   await page.goto("./#/settings");
