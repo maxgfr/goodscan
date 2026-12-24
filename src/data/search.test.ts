@@ -241,6 +241,19 @@ describe("name search", () => {
     ]);
   });
 
+  test("an answer without products is a failure, its page asked again", async () => {
+    let answer = products("3", PAGE_SIZE, 40);
+    const { f } = databases({ off: () => answer() });
+    const opts = { lang: "en", fetch: f, ...fresh() };
+    const first = await searchNext("x", noResults(), ["off"], opts);
+    expect(first.next).toEqual({ off: 2 });
+    answer = () => json({ error: "unavailable" });
+    const second = await searchNext("x", first, ["off"], opts);
+    expect(second.failed).toEqual(["off"]);
+    expect(second.next).toEqual({ off: 2 });
+    expect(second.counts.off).toBe(40);
+  });
+
   test("empty terms ask nothing; when all fail, failures are told apart", async () => {
     const never = (async () => {
       throw new Error("asked");

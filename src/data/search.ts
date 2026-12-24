@@ -172,7 +172,9 @@ async function searchOne(
   } catch {
     throw new SearchError("server");
   }
-  const hits = (body.products ?? [])
+  // "Unavailable" said with a 200 is no empty page: its next pages would be lost.
+  if (!Array.isArray(body?.products)) throw new SearchError("server");
+  const hits = body.products
     .map((p) => toHit(p, lang, source))
     .filter((h): h is SearchHit => h !== null);
   const count = Number(body.count) || hits.length;
