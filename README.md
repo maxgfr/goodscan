@@ -14,7 +14,8 @@ product is missing, read its label from a photo or look it up on the web. An ins
 **→ [goodscan.maxgfr.fr](https://goodscan.maxgfr.fr/)**
 
 <p align="center">
-  <img src="docs/demo.gif" width="380" alt="Coca-Cola Zero looked up by its barcode: a score of 17, Bad, each point of the score with its reason, then its six additives worst first, each with what it does and how worrying it is, and aspartame opened: a moderate concern, and every reason why, from IARC and WHO to EFSA's re-evaluation">
+  <a href="https://goodscan.maxgfr.fr/"><img src="docs/demo.webp" width="380" alt="Demo: a jar's barcode is scanned with the phone's camera, the product gets a score of 0 with the reasons, then the better choices of its category, what its additive does, and the best of them, scored 99"></a><br>
+  <sub>Product data and photos: Open Food Facts contributors (ODbL, CC BY-SA).</sub>
 </p>
 
 What you get, for any barcode or product name:
